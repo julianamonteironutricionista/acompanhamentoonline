@@ -195,6 +195,45 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 @media (max-width:560px){.kpi b{font-size:1.45rem}.tl{grid-template-columns:48px 1fr}.panel{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+/* ---------- resumo em PDF (impressão) ---------- */
+#print-root{display:none}
+@page{size:A4;margin:11mm 10mm}
+@media print{
+  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block;font-size:7.4pt;line-height:1.3;color:var(--ink)}
+  #print-root .pg{break-after:page;page-break-after:always}
+  #print-root .pg:last-child{break-after:auto;page-break-after:auto}
+  #print-root .pcab{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--gold);padding-bottom:6px;margin-bottom:8px}
+  #print-root .pcab img{height:34px}
+  #print-root .pcab h2{font-size:15pt;margin:0}
+  #print-root .pcab p{margin:0;font-size:8.5pt;color:var(--ink-2)}
+  #print-root .pcab span{margin-left:auto;font-size:7.5pt;color:var(--ink-2)}
+  #print-root .kpis{grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}
+  #print-root .kpi{padding:4px 7px;border-top-width:3px}
+  #print-root .kpi b{font-size:12pt}
+  #print-root .pgrid{column-count:2;column-gap:8px}
+  #print-root .panel{padding:5px 8px;margin-bottom:5px;break-inside:avoid;page-break-inside:avoid;box-shadow:none}
+  #print-root .panel>.ph{margin-bottom:4px}
+  #print-root h3{font-size:9pt}
+  #print-root .hrow{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:1.5px 0}
+  #print-root .hrow br{display:none}#print-root .hrow .small{font-size:6.8pt}#print-root .hrow .small::before{content:" "}
+  #print-root .rank{padding:1.5px 0;gap:0 8px}#print-root .rank .meter{display:none}#print-root .rank br{display:none}#print-root .rank .small::before{content:" · "}
+  #print-root .meter{height:5px}
+  #print-root .note,#print-root .kpi .sub{font-size:6.6pt}
+  #print-root .panel>.note,#print-root .panel>p.note{display:none}
+  #print-root .label{font-size:6.6pt}
+  #print-root .chip{padding:1px 6px;font-size:7.5pt}
+  #print-root svg{max-height:62px;width:100%}
+  #print-root .hint,#print-root .note{font-size:7.5pt}
+  #print-root .grid.g2{grid-template-columns:1fr 1fr}
+  #print-root .ptab{width:100%;border-collapse:collapse;font-size:7.4pt}
+  #print-root .ptab th,#print-root .ptab td{border-top:1px solid var(--line);padding:3px 4px;text-align:left;vertical-align:top}
+  #print-root .ptab tr{break-inside:avoid}
+  #print-root .nw{white-space:nowrap}
+  #print-root .panel.solto{break-inside:auto;page-break-inside:auto}
+}
+
 .week{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .week table{border-collapse:collapse;width:100%;min-width:760px;table-layout:fixed}
 .week th,.week td{border-left:1px solid var(--line);border-top:1px solid var(--line);vertical-align:top;padding:5px}
@@ -247,7 +286,7 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.02-2250";
+const VERSAO="2026.12.02-2311";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -375,41 +414,6 @@ async function boot(){
   route();
 }
 
-/* ---------- exportar para Excel (.xlsx sem bibliotecas) ---------- */
-const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
-function zipStore(files){
-  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
-  const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
-  files.forEach(f=>{const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
-    const loc=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]);
-    parts.push(loc,name,data);
-    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
-    off+=loc.length+name.length+data.length});
-  const csize=cen.reduce((s,p)=>s+p.length,0);
-  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csize),...u32(off),...u16(0)]);
-  return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-}
-function xesc(v){return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function colL(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
-function xlsxBlob(sheets){
-  const sx=sheets.map(sh=>{
-    const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0&&sh.header!==false?' s="1"':"";
-      if(v==null||v==="")return "";
-      if(typeof v==="number"&&isFinite(v))return `<c r="${ref}"${st}><v>${Math.round(v*100)/100}</v></c>`;
-      return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`}).join("")+"</row>").join("");
-    const w=sh.widths||sh.rows[0].map((_,i)=>Math.min(48,Math.max(10,...sh.rows.map(r=>String(r[i]==null?"":r[i]).length+2))));
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData></worksheet>`});
-  const names=sheets.map(s=>xesc(s.name.replace(/[\\\/?*\[\]:]/g," ").slice(0,31)));
-  const files=[
-    {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
-    {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:"xl/workbook.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
-    {name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
-    {name:"xl/styles.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF474838"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`},
-    ...sx.map((d,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:d}))];
-  return zipStore(files);
-}
 
 /* ---------- Planeamento de refeições ----------
    As receitas vêm dentro do ficheiro (RECEITAS). Uma versão nova da app traz receitas novas;

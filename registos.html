@@ -195,6 +195,45 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 @media (max-width:560px){.kpi b{font-size:1.45rem}.tl{grid-template-columns:48px 1fr}.panel{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+/* ---------- resumo em PDF (impressão) ---------- */
+#print-root{display:none}
+@page{size:A4;margin:11mm 10mm}
+@media print{
+  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body>*:not(#print-root){display:none!important}
+  #print-root{display:block;font-size:7.4pt;line-height:1.3;color:var(--ink)}
+  #print-root .pg{break-after:page;page-break-after:always}
+  #print-root .pg:last-child{break-after:auto;page-break-after:auto}
+  #print-root .pcab{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--gold);padding-bottom:6px;margin-bottom:8px}
+  #print-root .pcab img{height:34px}
+  #print-root .pcab h2{font-size:15pt;margin:0}
+  #print-root .pcab p{margin:0;font-size:8.5pt;color:var(--ink-2)}
+  #print-root .pcab span{margin-left:auto;font-size:7.5pt;color:var(--ink-2)}
+  #print-root .kpis{grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}
+  #print-root .kpi{padding:4px 7px;border-top-width:3px}
+  #print-root .kpi b{font-size:12pt}
+  #print-root .pgrid{column-count:2;column-gap:8px}
+  #print-root .panel{padding:5px 8px;margin-bottom:5px;break-inside:avoid;page-break-inside:avoid;box-shadow:none}
+  #print-root .panel>.ph{margin-bottom:4px}
+  #print-root h3{font-size:9pt}
+  #print-root .hrow{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:1.5px 0}
+  #print-root .hrow br{display:none}#print-root .hrow .small{font-size:6.8pt}#print-root .hrow .small::before{content:" "}
+  #print-root .rank{padding:1.5px 0;gap:0 8px}#print-root .rank .meter{display:none}#print-root .rank br{display:none}#print-root .rank .small::before{content:" · "}
+  #print-root .meter{height:5px}
+  #print-root .note,#print-root .kpi .sub{font-size:6.6pt}
+  #print-root .panel>.note,#print-root .panel>p.note{display:none}
+  #print-root .label{font-size:6.6pt}
+  #print-root .chip{padding:1px 6px;font-size:7.5pt}
+  #print-root svg{max-height:62px;width:100%}
+  #print-root .hint,#print-root .note{font-size:7.5pt}
+  #print-root .grid.g2{grid-template-columns:1fr 1fr}
+  #print-root .ptab{width:100%;border-collapse:collapse;font-size:7.4pt}
+  #print-root .ptab th,#print-root .ptab td{border-top:1px solid var(--line);padding:3px 4px;text-align:left;vertical-align:top}
+  #print-root .ptab tr{break-inside:avoid}
+  #print-root .nw{white-space:nowrap}
+  #print-root .panel.solto{break-inside:auto;page-break-inside:auto}
+}
+
 
 </style>
 </head>
@@ -218,7 +257,7 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.02-2250";
+const VERSAO="2026.12.02-2311";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -346,44 +385,9 @@ async function boot(){
   route();
 }
 
-/* ---------- exportar para Excel (.xlsx sem bibliotecas) ---------- */
-const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
-function zipStore(files){
-  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
-  const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
-  files.forEach(f=>{const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
-    const loc=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]);
-    parts.push(loc,name,data);
-    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
-    off+=loc.length+name.length+data.length});
-  const csize=cen.reduce((s,p)=>s+p.length,0);
-  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csize),...u32(off),...u16(0)]);
-  return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-}
-function xesc(v){return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function colL(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
-function xlsxBlob(sheets){
-  const sx=sheets.map(sh=>{
-    const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0&&sh.header!==false?' s="1"':"";
-      if(v==null||v==="")return "";
-      if(typeof v==="number"&&isFinite(v))return `<c r="${ref}"${st}><v>${Math.round(v*100)/100}</v></c>`;
-      return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`}).join("")+"</row>").join("");
-    const w=sh.widths||sh.rows[0].map((_,i)=>Math.min(48,Math.max(10,...sh.rows.map(r=>String(r[i]==null?"":r[i]).length+2))));
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData></worksheet>`});
-  const names=sheets.map(s=>xesc(s.name.replace(/[\\\/?*\[\]:]/g," ").slice(0,31)));
-  const files=[
-    {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
-    {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:"xl/workbook.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
-    {name:"xl/_rels/workbook.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
-    {name:"xl/styles.xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF474838"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`},
-    ...sx.map((d,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:d}))];
-  return zipStore(files);
-}
 
 /* ---------- Os meus registos ---------- */
-const SINT=["Inchaço","Dor abdominal","Gases","Azia","Refluxo","Náuseas","Obstipação","Diarreia","Cansaço","Dor de cabeça","Outro"];
+const SINT=["Inchaço","Dor abdominal","Cólica","Gases","Azia","Refluxo","Náuseas","Obstipação","Diarreia","Cansaço","Dor de cabeça","Outro"];
 const BRISTOL={1:"Pedaços duros separados",2:"Salsicha grumosa",3:"Salsicha com fissuras",4:"Salsicha lisa e mole",5:"Pedaços moles",6:"Pastosa",7:"Líquida"};
 const BRISTOL_INFO={
   1:"Trânsito lento e fezes secas. Pode indicar pouca água, pouca fibra ou poucos hidratos de carbono.",
@@ -400,6 +404,7 @@ const CHEIRO_INFO={"Fecal (habitual)":"Cheiro normal das fezes.","Fétido":"Pode
 const COR=["Castanho","Verde","Amarela","Vermelho claro","Vermelho escuro","Cinza","Castanho escuro / Preto"];
 const COR_HEX={"Castanho":"#8B5A2B","Verde":"#6B7F2A","Amarela":"#D8B43A","Vermelho claro":"#D9534F","Vermelho escuro":"#8E1F1F","Cinza":"#A7A49B","Castanho escuro / Preto":"#2B1D14"};
 const COR_INFO={"Castanho":"Cor normal.","Verde":"Pode acontecer com antibióticos, muitos vegetais verdes ou trânsito rápido.","Amarela":"Pode indicar gordura mal digerida.","Vermelho claro":"Comeste beterraba? Se não, fala com a tua nutricionista ou médico.","Vermelho escuro":"Se não comeste beterraba nem alimentos vermelhos, fala com o teu médico.","Cinza":"Pode acontecer com antidiarreicos. Se se repetir, fala com a tua nutricionista.","Castanho escuro / Preto":"Pode acontecer com suplementos de ferro. Se não tomas ferro, fala com o teu médico."};
+const LOCAIS=["Parte de cima da barriga","Parte de baixo da barriga","À volta do umbigo","Lado direito","Lado esquerdo","Peito / esófago","Costas","Cabeça"];
 const SINAIS=[["sangue","Sangue"],["gordura","Gordura"],["muco","Muco"]];
 const FLUXO=["Pequenas perdas","Ligeiro","Moderado","Abundante","Muito abundante"];
 const CORM=["Rosa","Vermelho vivo","Vermelho escuro","Castanho"];
@@ -408,7 +413,7 @@ const REL=[["familiar","Familiar"],["romantica","Romântica"],["parental","Paren
 const RELLBL=["","Muito mal","Mal","Neutro","Bem","Muito bem"];
 const TURNO=["Manhã","Tarde","Noite","Folga","Sem turnos"];
 const MODAL=["Escritório","Teletrabalho","Híbrido","Não trabalhei"];
-const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:120,metas:{passos:8000,agua:8,sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
+const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:90,semMenstruacao:false,metas:{passos:8000,agua:8,sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
 const TABS=[["geral","Visão geral"],["diario","Diário"],["checklist","Checklist do dia"],["mental","Saúde mental"],["plano","O meu plano"],["definicoes","Definições"]];
 
 const S={config:null,dias:{}};
@@ -416,9 +421,12 @@ const ui={tab:"geral",dia:today(),periodo:"7",de:"",ate:""};
 const APP={id:"registos",
   blank:()=>({config:null,dias:{}}),
   tabs:()=>S.config?TABS:[],
+  afterLoad(){if(S.config&&S.config.duracaoDias===120)S.config.duracaoDias=90},
   view(){if(!S.config)return vBoasVindas();return ({geral:vGeral,diario:vDiario,checklist:vChecklist,plano:vPlano,mental:vMental,definicoes:vDefinicoes}[ui.tab]||vGeral)()}
 };
 function cfg(){const c=S.config||{};return Object.assign({},DEFCFG,c,{metas:Object.assign({},DEFCFG.metas,c.metas||{}),plano:Object.assign({},DEFCFG.plano,c.plano||{})})}
+function nMeses(){return Math.max(1,Math.round(cfg().duracaoDias/30))}
+function temMenstruacao(){return !cfg().semMenstruacao}
 function saveCfg(c){S.config=c;STORE.save();render()}
 function blankDay(k){return {data:k,motivacao:null,refeicoes:[],sintomas:[],fezes:[],menstruacao:{},habitos:{extra:{}},mental:{}}}
 function getDay(k){const d=clone(S.dias[k])||blankDay(k);d.refeicoes=d.refeicoes||[];d.sintomas=d.sintomas||[];d.fezes=d.fezes||[];d.menstruacao=d.menstruacao||{};d.habitos=d.habitos||{};d.habitos.extra=d.habitos.extra||{};d.mental=d.mental||{};return d}
@@ -432,7 +440,7 @@ function renderHeader(){
   const prog=document.getElementById("h-prog");
   if(!S.config){prog.innerHTML="";document.getElementById("h-banner").innerHTML=updBanner();return}
   const dia=Math.max(0,Math.min(c.duracaoDias,diffD(c.inicio,today())+1));const pct=Math.round(dia/c.duracaoDias*100);
-  prog.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small"><b class="num">Dia ${dia}</b> <span class="muted">de ${c.duracaoDias}</span></span><span class="small muted">Início ${esc(fdate(c.inicio))}</span></div><div class="progbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="progmonths"><span>Mês 1</span><span>Mês 2</span><span>Mês 3</span><span>Mês 4</span></div>`;
+  prog.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small"><b class="num">Dia ${dia}</b> <span class="muted">de ${c.duracaoDias}</span></span><span class="small muted">Início ${esc(fdate(c.inicio))}</span></div><div class="progbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="progmonths" style="grid-template-columns:repeat(${nMeses()},1fr)">${Array.from({length:nMeses()},(_,i)=>`<span>Mês ${i+1}</span>`).join("")}</div>`;
   document.getElementById("h-banner").innerHTML=updBanner();
 }
 
@@ -444,6 +452,7 @@ function vBoasVindas(){
     <label class="field"><span>O teu nome</span><input type="text" name="paciente" required autocomplete="given-name"></label>
     <label class="field"><span>Data da primeira consulta</span><input type="date" name="inicio" value="${today()}" required></label>
     <label class="field"><span>Nutricionista</span><input type="text" name="nutricionista" value="Juliana Monteiro"></label>
+    <label class="row small"><input type="checkbox" name="semMenstruacao"> Não tenho menstruação (por exemplo, sou homem ou estou na menopausa)</label>
     <button class="btn pri">Começar</button>
    </form>
    <p class="note" style="margin-top:12px">Já usavas a app noutro telemóvel? <label style="text-decoration:underline;cursor:pointer">Restaura a tua cópia de segurança<input type="file" id="restaurar" accept="application/json,.json" hidden></label>.</p></div>`;
@@ -528,7 +537,7 @@ function patterns(ks){
   const fo=D.filter(d=>foraN(d)>0).map(d=>S.dias[addD(d.data,1)]).filter(Boolean),fn=D.filter(d=>foraN(d)===0).map(d=>S.dias[addD(d.data,1)]).filter(Boolean);
   if(fo.length>=2&&fn.length>=2){const a=avg(fo.map(sload)),b=avg(fn.map(sload));if(a-b>=1.5)out.push({w:1,t:"Refeições fora do plano",x:`No dia seguinte a refeições fora do plano a carga de sintomas foi ${nf(a)}, contra ${nf(b)} nos outros dias.`})}
   const me=D.filter(d=>d.menstruacao&&d.menstruacao.dia),mo=D.filter(d=>!(d.menstruacao&&d.menstruacao.dia));
-  if(me.length>=2&&mo.length>=2){const a=avg(me.map(sload)),b=avg(mo.map(sload));if(Math.abs(a-b)>=1.5)out.push({w:a>b?1:0,t:"Ciclo menstrual",x:`Nos dias de menstruação a carga de sintomas foi ${nf(a)}, contra ${nf(b)} nos restantes.`})}
+  if(temMenstruacao()&&me.length>=2&&mo.length>=2){const a=avg(me.map(sload)),b=avg(mo.map(sload));if(Math.abs(a-b)>=1.5)out.push({w:a>b?1:0,t:"Ciclo menstrual",x:`Nos dias de menstruação a carga de sintomas foi ${nf(a)}, contra ${nf(b)} nos restantes.`})}
   const SI=D.flatMap(d=>d.sintomas||[]).map(s=>mins(s.hora)).filter(x=>x!=null);
   if(SI.length>=4){const b=[["manhã (6-12 h)",360,720],["tarde (12-18 h)",720,1080],["noite (18-24 h)",1080,1440],["madrugada",0,360]].map(([n,a,z])=>[n,SI.filter(m=>m>=a&&m<z).length]).sort((a,b)=>b[1]-a[1]);if(b[0][1]/SI.length>=.45)out.push({w:1,t:"Horário dos sintomas",x:`${Math.round(b[0][1]/SI.length*100)}% dos sintomas registados aconteceram durante a ${b[0][0]}.`})}
   return out;
@@ -561,58 +570,114 @@ function chartBristol(b){
 function contagem(arr,campo){const m={};arr.forEach(x=>{const v=x[campo];if(v)m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 
 /* ---------- vista: visão geral ---------- */
-function vGeral(){
-  const ks=rangeKeys(),st=stats(ks),pt=patterns(ks),rk=rankSintomas(st.SI);
-  const per=[["7","7 dias"],["14","14 dias"],["30","30 dias"],["inicio","Desde o início"],["custom","Personalizado"]];
-  let h=`<div class="section-h"><div><h2>Visão geral</h2><p class="muted small">${esc(fdate(ks[0]))} a ${esc(fdate(ks[ks.length-1]))} · ${ks.length} dias</p></div>
-  <div class="row">${per.map(([k,l])=>`<button class="chip" data-act="periodo" data-val="${k}" aria-pressed="${ui.periodo===k}">${l}</button>`).join("")}</div></div>`;
-  if(ui.periodo==="custom")h+=`<div class="row" style="margin-bottom:14px"><label class="field"><span>De</span><input type="date" id="r-de" value="${ui.de||cfg().inicio}" max="${today()}"></label><label class="field"><span>Até</span><input type="date" id="r-ate" value="${ui.ate||today()}" max="${today()}"></label></div>`;
-  const dl=st.delta,md=st.motDelta;
-  h+=`<div class="kpis">
+/* ---------- estatísticas personalizadas ---------- */
+function tiposProprios(){const m={};Object.values(S.dias).forEach(d=>(d.sintomas||[]).forEach(s=>{if(s.tipo&&!SINT.includes(s.tipo))m[s.tipo]=1}));return Object.keys(m).sort((a,b)=>a.localeCompare(b,"pt"))}
+function norm(t){return String(t||"").toLowerCase().normalize("NFC").replace(/\s+/g," ").trim()}
+const STOP2=new Set(["com","de","do","da","dos","das","e","a","o","as","os","em","no","na","nos","nas","ao","aos","à","às","um","uma","uns","umas","para","por","sem","meu","minha","meus","minhas","que","se","me","mas","mais","muito","muita","pouco","depois","antes","quando","foi","fui","estava","estou","tive","tenho","ter","ser","está","isso","este","esta","já","não","sim","também","hoje","dia","bem","mal","como","porque","pelo","pela","tão","lhe","ele","ela","eu"]);
+/* frases e palavras que se repetem nas notas (mínimo 2 vezes) */
+function repetidos(textos,max){
+  const fr={},pw={};
+  textos.filter(Boolean).forEach(t=>{
+    const partes=norm(t).split(/[.,;:!?\n]+| e depois | depois de /).map(x=>x.trim()).filter(x=>x.length>2);
+    new Set(partes).forEach(p=>{fr[p]=(fr[p]||0)+1});
+    new Set(norm(t).replace(/[()\/.,;:+!?"“”]/g," ").split(" ").filter(w=>w.length>3&&!STOP2.has(w))).forEach(w=>{pw[w]=(pw[w]||0)+1});
+  });
+  const out=Object.entries(fr).filter(([p,n])=>n>=2&&p.split(" ").length<=6).map(([t,n])=>({t,n,f:1}));
+  Object.entries(pw).filter(([w,n])=>n>=2&&!out.some(o=>o.t.includes(w)&&o.n>=n)).forEach(([t,n])=>out.push({t,n,f:0}));
+  return out.sort((a,b)=>b.n-a.n||b.f-a.f).slice(0,max||8);
+}
+function contaLista(arr){const m={};arr.forEach(v=>{if(v){const k=v.charAt(0).toUpperCase()+v.slice(1);m[k]=(m[k]||0)+1}});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function statsMenstruacao(ks){
+  const D=ks.map(k=>S.dias[k]).filter(Boolean),M=D.filter(d=>d.menstruacao&&d.menstruacao.dia),O=D.filter(d=>!(d.menstruacao&&d.menstruacao.dia)&&dayHas(d));
+  const todos=Object.keys(S.dias).sort().filter(k=>S.dias[k].menstruacao&&S.dias[k].menstruacao.dia);
+  const inicios=todos.filter(k=>!todos.includes(addD(k,-1)));
+  const dur=inicios.map(k=>{let n=0,x=k;while(todos.includes(x)){n++;x=addD(x,1)}return n});
+  const inter=inicios.slice(1).map((k,i)=>diffD(inicios[i],k));
+  const fl=contagem(M.map(d=>d.menstruacao),"fluxo"),co=contagem(M.map(d=>d.menstruacao),"cor");
+  return {dias:M.length,fluxo:fl[0]&&fl[0][0],cor:co[0]&&co[0][0],dor:avg(M.map(d=>d.menstruacao.dor)),
+    cargaM:M.length?avg(M.map(sload)):null,cargaO:O.length?avg(O.map(sload)):null,
+    inicios:inicios.filter(k=>k>=ks[0]&&k<=ks[ks.length-1]),ultimo:inicios[inicios.length-1]||null,durMedia:avg(dur),cicloMedio:avg(inter)};
+}
+function statsMental(ks){const D=ks.map(k=>S.dias[k]).filter(Boolean),m=D.map(d=>d.mental||{});const em={};m.forEach(x=>(x.emocoes||[]).forEach(e=>em[e]=(em[e]||0)+1));
+  return {humor:avg(m.map(x=>x.humor)),stress:avg(m.map(x=>x.stress)),laboral:avg(m.map(x=>x.laboral)),n:m.filter(x=>x.humor!=null).length,emocoes:Object.entries(em).sort((a,b)=>b[1]-a[1]),rel:REL.map(([k,l])=>[l,avg(m.map(x=>x[k]))]).filter(r=>r[1]!=null)}}
+
+/* ---------- blocos da visão geral (ecrã e PDF) ---------- */
+function blocos(ks){
+  const st=stats(ks),rk=rankSintomas(st.SI);const dl=st.delta,md=st.motDelta;const B={};
+  B.kpis=`<div class="kpis">
    <div class="kpi"><span class="label">Sintomas</span><b>${st.SI.length}</b><span class="sub">${dl==null?"registos no período":`<span class="delta ${dl<=0?"good":"bad"}">${dl<=0?"↓":"↑"} ${Math.abs(Math.round(dl*100))}%</span> de intensidade vs. início do período`}</span></div>
    <div class="kpi"><span class="label">Motivação média</span><b>${nf(st.mot)}<span class="muted" style="font-size:1rem"> / 10</span></b><span class="sub">${md==null?st.motN+" dias avaliados":`<span class="delta ${md>=0?"good":"bad"}">${md>=0?"↑":"↓"} ${nf(Math.abs(md))}</span> vs. início do período`}</span></div>
    <div class="kpi"><span class="label">Dias de registo</span><b>${st.reg.length}<span class="muted" style="font-size:1rem"> / ${ks.length}</span></b><span class="sub">${st.completos} com as 3 refeições principais</span></div>
    <div class="kpi"><span class="label">Evacuações por dia</span><b>${nf(st.evacDia)}</b><span class="sub">${st.diasSemEvac} dias sem evacuação</span></div>
    <div class="kpi"><span class="label">Fora do plano</span><b>${st.fora}</b><span class="sub">refeições em ${st.foraDias} dias</span></div>
   </div>`;
-  const motV=ks.map(k=>S.dias[k]&&S.dias[k].motivacao!=null?+S.dias[k].motivacao:null),sV=ks.map(k=>S.dias[k]?sload(S.dias[k]):null);
   const rmax=Math.max(1,...rk.map(r=>r.n));
-  const best=st.motD.slice().sort((a,b)=>b.motivacao-a.motivacao)[0],worst=st.motD.slice().sort((a,b)=>a.motivacao-b.motivacao)[0];
-  h+=`<div class="grid g2" style="margin-top:16px">
-   <div class="panel"><div class="ph"><h3>Sintomas mais presentes</h3><span class="note">${st.SI.length} registos</span></div>
+  const locs=contaLista(st.SI.flatMap(s=>(s.local||[]).concat(s.localTxt?[norm(s.localTxt)]:[])));
+  B.sintomas=`<div class="panel"><div class="ph"><h3>Sintomas mais presentes</h3><span class="note">${st.SI.length} registos</span></div>
     ${rk.length?rk.slice(0,6).map((r,i)=>`<div class="rank"><span class="pos">${i+1}</span><span><b>${esc(r.t)}</b><br><span class="small muted">${r.dias} ${r.dias===1?"dia":"dias"} · intensidade média ${nf(r.int)}/5 · último ${esc(fdate(r.ult))}</span></span><b class="num">${r.n}×</b><div class="meter"><i style="width:${r.n/rmax*100}%;background:var(--orange)"></i></div></div>`).join(""):'<div class="empty">Sem sintomas registados neste período.</div>'}
-   </div>
-   <div class="panel"><div class="ph"><h3>Motivação por dia</h3><span class="note">escala 1-10</span></div>${st.motN?chartDaily(ks,motV,{max:10,ticks:[0,5,10],name:"Motivação",color:"var(--green)"}):'<div class="empty">Sem motivação registada neste período.</div>'}
+    ${locs.length?`<h3 style="margin:16px 0 6px">Onde sentiu</h3><div class="row">${locs.slice(0,8).map(([l,n])=>`<span class="chip">${esc(l)} <b class="num">${n}</b></span>`).join("")}</div>`:""}
+   </div>`;
+  const motV=ks.map(k=>S.dias[k]&&S.dias[k].motivacao!=null?+S.dias[k].motivacao:null),sV=ks.map(k=>S.dias[k]?sload(S.dias[k]):null);
+  const best=st.motD.slice().sort((a,b)=>b.motivacao-a.motivacao)[0],worst=st.motD.slice().sort((a,b)=>a.motivacao-b.motivacao)[0];
+  B.motivacao=`<div class="panel"><div class="ph"><h3>Motivação por dia</h3><span class="note">escala 1-10</span></div>${st.motN?chartDaily(ks,motV,{max:10,ticks:[0,5,10],name:"Motivação",color:"var(--green)"}):'<div class="empty">Sem motivação registada neste período.</div>'}
     ${st.motN?`<div class="hrow" style="margin-top:6px"><span>Média</span><span></span><b class="num">${nf(st.mot)} / 10</b></div>
     ${best?`<div class="hrow"><span>Dia mais motivada</span><span class="small muted">${esc(fdate(best.data,true))}</span><b class="num">${best.motivacao}</b></div>`:""}
-    ${worst&&st.motN>1?`<div class="hrow"><span>Dia menos motivada</span><span class="small muted">${esc(fdate(worst.data,true))}</span><b class="num">${worst.motivacao}</b></div>`:""}`:""}
-   </div>
-  </div>
-  <div class="grid g2" style="margin-top:16px">
-   <div class="panel"><div class="ph"><h3>Carga de sintomas por dia</h3><span class="note">soma das intensidades (1-5)</span></div>${chartDaily(ks,sV,{bar:true,name:"Carga de sintomas",color:"var(--orange)"})}</div>
-   <div class="panel"><div class="ph"><h3>Padrões identificados</h3><span class="note">a partir dos registos</span></div>${pt.length?pt.map(p=>`<div class="insight ${p.w?"w":""}"><i></i><div><b>${esc(p.t)}</b><p class="small muted">${esc(p.x)}</p></div></div>`).join(""):'<div class="empty">Ainda não há registos suficientes para identificar padrões neste período.</div>'}
-   <p class="note" style="margin-top:10px">Associações, não diagnósticos. Revê-as com a tua nutricionista.</p></div>
-  </div>`;
+    ${worst&&st.motN>1?`<div class="hrow"><span>Dia menos motivada</span><span class="small muted">${esc(fdate(worst.data,true))}</span><b class="num">${worst.motivacao}</b></div>`:""}`:""}</div>`;
+  B.carga=`<div class="panel"><div class="ph"><h3>Carga de sintomas por dia</h3><span class="note">soma das intensidades (1-5)</span></div>${chartDaily(ks,sV,{bar:true,name:"Carga de sintomas",color:"var(--orange)"})}</div>`;
+  const pt=patterns(ks);
+  B.padroes=`<div class="panel"><div class="ph"><h3>Padrões identificados</h3><span class="note">a partir dos registos</span></div>${pt.length?pt.map(p=>`<div class="insight ${p.w?"w":""}"><i></i><div><b>${esc(p.t)}</b><p class="small muted">${esc(p.x)}</p></div></div>`).join(""):'<div class="empty">Ainda não há registos suficientes para identificar padrões neste período.</div>'}
+   <p class="note" style="margin-top:10px">Associações, não diagnósticos.</p></div>`;
   const al=SINAIS.map(([k,l])=>[l,st.FZ.filter(f=>f[k]).length]).filter(x=>x[1]);
   const cores=contagem(st.FZ,"cor"),cheiros=contagem(st.FZ,"cheiro"),formas=contagem(st.FZ,"forma");
   const ok34=st.FZ.filter(f=>f.bristol>=3&&f.bristol<=4).length;
-  h+=`<div class="grid g2" style="margin-top:16px">
-   <div class="panel"><div class="ph"><h3>Fezes</h3><span class="note">${st.FZ.length} evacuações${st.FZ.length?` · ${Math.round(ok34/st.FZ.length*100)}% na zona ideal`:""}</span></div>${st.FZ.length?chartBristol(st.bristol):'<div class="empty">Sem registos de fezes neste período.</div>'}
+  B.fezes=`<div class="panel"><div class="ph"><h3>Fezes</h3><span class="note">${st.FZ.length} evacuações${st.FZ.length?` · ${Math.round(ok34/st.FZ.length*100)}% na zona ideal`:""}</span></div>${st.FZ.length?chartBristol(st.bristol):'<div class="empty">Sem registos de fezes neste período.</div>'}
     ${st.FZ.length?`<div class="hrow" style="margin-top:6px"><span>Cor mais frequente</span><span class="small muted">${cores.slice(1,3).map(c=>esc(c[0])+" "+c[1]).join(" · ")}</span><b>${cores[0]?esc(cores[0][0]):"-"}</b></div>
     <div class="hrow"><span>Cheiro mais frequente</span><span></span><b>${cheiros[0]?esc(cheiros[0][0]):"-"}</b></div>
     <div class="hrow"><span>Forma mais frequente</span><span></span><b>${formas[0]?esc(formas[0][0]):"-"}</b></div>
+    <div class="hrow"><span>Evacuação incompleta / com esforço</span><span></span><b class="num">${st.FZ.filter(f=>f.incompleta).length} / ${st.FZ.filter(f=>f.esforco).length}</b></div>
     <div class="hrow"><span>Sinais registados</span><span></span><b>${al.length?al.map(a=>esc(a[0])+" "+a[1]+"×").join(" · "):"nenhum"}</b></div>
-    ${al.length?'<p class="hint alerta" style="margin-top:10px">Registaste sinais a que vale a pena estar atenta. Fala sobre isto com a tua nutricionista na próxima consulta, ou com o teu médico se se repetir.</p>':""}`:""}
-    <p class="note" style="margin-top:10px">Frequência ideal: de 1 vez por dia a 1 vez a cada 2 dias. Até 3 vezes por dia ainda pode ser saudável.</p>
-   </div>
-   <div class="panel"><div class="ph"><h3>Hábitos</h3><span class="note">média · dias em que a meta foi cumprida</span></div>
+    ${al.length?'<p class="hint alerta" style="margin-top:10px">Há sinais a que vale a pena estar atenta. Fala sobre isto com a tua nutricionista, ou com o teu médico se se repetir.</p>':""}`:""}
+    <p class="note" style="margin-top:10px">Frequência ideal: de 1 vez por dia a 1 vez a cada 2 dias.</p></div>`;
+  B.habitos=`<div class="panel"><div class="ph"><h3>Hábitos</h3><span class="note">média · dias com a meta cumprida</span></div>
     ${st.hab.map(x=>{const p=x.t?x.ok/x.t:0;return `<div class="hrow"><span>${esc(x.n)}${x.bool?"":`<br><span class="small muted num">média ${nf(x.v,x.d)} · meta ${nf(x.meta)}</span>`}</span><div class="meter" title="${Math.round(p*100)}%"><i style="width:${p*100}%"></i></div><span class="num small"><b>${x.ok}</b>/${x.t} dias</span></div>`}).join("")}
     <div class="hrow"><span>Qualidade do sono<br><span class="small muted">escala 1-5</span></span><span></span><b class="num">${nf(st.sonoQ)}</b></div>
     <div class="hrow"><span>Despertares por noite</span><span></span><b class="num">${nf(st.desp)}</b></div>
-    <div class="hrow"><span>Refeições registadas</span><span></span><b class="num">${st.R.length}</b></div>
-   </div>
-  </div>`;
-  return h;
+    <div class="hrow"><span>Refeições registadas</span><span></span><b class="num">${st.R.length}</b></div></div>`;
+  if(temMenstruacao()){const m=statsMenstruacao(ks);
+    B.menstruacao=`<div class="panel"><div class="ph"><h3>Menstruação</h3><span class="note">${m.dias} ${m.dias===1?"dia":"dias"} no período</span></div>
+     ${m.dias||m.ultimo?`<div class="hrow"><span>Fluxo mais frequente</span><span></span><b>${esc(m.fluxo||"-")}</b></div>
+     <div class="hrow"><span>Cor mais frequente</span><span></span><b>${esc(m.cor||"-")}</b></div>
+     <div class="hrow"><span>Dor média</span><span class="small muted">0 sem dor · 10 máxima</span><b class="num">${nf(m.dor)}</b></div>
+     <div class="hrow"><span>Carga de sintomas</span><span class="small muted">com menstruação · sem</span><b class="num">${nf(m.cargaM)} · ${nf(m.cargaO)}</b></div>
+     <div class="hrow"><span>Início ${m.inicios.length>1?"dos períodos":"do período"}</span><span></span><b>${m.inicios.length?m.inicios.map(k=>esc(fdate(k))).join(", "):(m.ultimo?"último a "+esc(fdate(m.ultimo)):"-")}</b></div>
+     <div class="hrow"><span>Duração média</span><span></span><b class="num">${m.durMedia?nf(m.durMedia)+" dias":"-"}</b></div>
+     <div class="hrow"><span>Ciclo médio</span><span class="small muted">entre inícios</span><b class="num">${m.cicloMedio?nf(m.cicloMedio,0)+" dias":"-"}</b></div>`:'<div class="empty">Sem dias de menstruação registados neste período.</div>'}</div>`;}
+  const ms=statsMental(ks);
+  B.mental=`<div class="panel"><div class="ph"><h3>Saúde mental</h3><span class="note">${ms.n} dias com check-in</span></div>
+    ${ms.n||ms.stress!=null?`<div class="hrow"><span>Humor médio</span><span class="small muted">1-5</span><b class="num">${nf(ms.humor)}</b></div>
+    <div class="hrow"><span>Stress médio</span><span class="small muted">1-10</span><b class="num">${nf(ms.stress)}</b></div>
+    <div class="hrow"><span>Satisfação laboral</span><span class="small muted">1-5</span><b class="num">${nf(ms.laboral)}</b></div>
+    ${ms.rel.map(([l,v])=>`<div class="hrow"><span>Relação: ${esc(l)}</span><span class="small muted">1-5</span><b class="num">${nf(v)}</b></div>`).join("")}
+    ${ms.emocoes.length?`<div class="row" style="margin-top:10px">${ms.emocoes.slice(0,8).map(([n,c])=>`<span class="chip">${esc(n)} <b class="num">${c}</b></span>`).join("")}</div>`:""}`:'<div class="empty">Sem check-ins emocionais neste período.</div>'}</div>`;
+  const D=ks.map(k=>S.dias[k]).filter(Boolean);
+  const tS=repetidos(st.SI.map(s=>s.nota).concat(st.SI.filter(s=>!SINT.includes(s.tipo)).map(s=>s.tipo))),tF=repetidos(st.FZ.map(f=>f.nota)),
+        tR=repetidos(st.R.map(r=>r.descricao),10),tD=repetidos(D.map(d=>(d.mental||{}).nota));
+  const lista=(a,vazio)=>a.length?a.map(x=>`<div class="hrow"><span>“${esc(x.t)}”</span><span></span><b class="num">${x.n}×</b></div>`).join(""):`<p class="note">${vazio}</p>`;
+  B.texto=`<div class="panel"><div class="ph"><h3>O que escreves mais vezes</h3><span class="note">a partir das tuas notas</span></div>
+    <div class="grid g2" style="gap:6px 20px"><div><p class="label" style="margin-bottom:4px">Notas dos sintomas</p>${lista(tS,"Nada repetido ainda.")}</div>
+    <div><p class="label" style="margin-bottom:4px">Notas das fezes</p>${lista(tF,"Nada repetido ainda.")}</div>
+    <div><p class="label" style="margin:8px 0 4px">Alimentos mais registados</p>${lista(tR,"Nada repetido ainda.")}</div>
+    <div><p class="label" style="margin:8px 0 4px">Notas do dia</p>${lista(tD,"Nada repetido ainda.")}</div></div></div>`;
+  B._st=st;return B;
+}
+function vGeral(){
+  const ks=rangeKeys(),B=blocos(ks);
+  const per=[["7","7 dias"],["14","14 dias"],["30","30 dias"],["inicio","Desde o início"],["custom","Personalizado"]];
+  let h=`<div class="section-h"><div><h2>Visão geral</h2><p class="muted small">${esc(fdate(ks[0]))} a ${esc(fdate(ks[ks.length-1]))} · ${ks.length} dias</p></div>
+  <div class="row">${per.map(([k,l])=>`<button class="chip" data-act="periodo" data-val="${k}" aria-pressed="${ui.periodo===k}">${l}</button>`).join("")}<a class="btn sm acc" href="#definicoes">Criar PDF</a></div></div>`;
+  if(ui.periodo==="custom")h+=`<div class="row" style="margin-bottom:14px"><label class="field"><span>De</span><input type="date" id="r-de" value="${ui.de||cfg().inicio}" max="${today()}"></label><label class="field"><span>Até</span><input type="date" id="r-ate" value="${ui.ate||today()}" max="${today()}"></label></div>`;
+  const g=(a,b)=>`<div class="grid g2" style="margin-top:16px;align-items:start">${a||""}${b||""}</div>`;
+  return h+B.kpis+g(B.sintomas,B.motivacao)+g(B.carga,B.padroes)+g(B.fezes,B.menstruacao||B.mental)+g(B.habitos,B.menstruacao?B.mental:"")+`<div style="margin-top:16px">${B.texto}</div>`;
 }
 
 /* ---------- vista: diário ---------- */
@@ -635,13 +700,13 @@ function vDiario(){
    </div>
   </div>
   <div class="stack">
-   <div class="panel"><h3>Registo menstrual</h3>
+   ${temMenstruacao()?`<div class="panel"><h3>Registo menstrual</h3>
     <label class="row"><input type="checkbox" data-bind="menstruacao.dia" ${d.menstruacao.dia?"checked":""}> Estava menstruada neste dia</label>
     ${d.menstruacao.dia?`<div class="stack" style="margin-top:12px">
       <div class="field"><span>Abundância do fluxo</span><div class="row">${FLUXO.map(v=>`<button class="chip" data-act="setv" data-path="menstruacao.fluxo" data-val="${v}" aria-pressed="${d.menstruacao.fluxo===v}">${v}</button>`).join("")}</div></div>
       <div class="field"><span>Cor</span><div class="row">${CORM.map(v=>`<button class="chip" data-act="setv" data-path="menstruacao.cor" data-val="${v}" aria-pressed="${d.menstruacao.cor===v}">${v}</button>`).join("")}</div></div>
       <div class="field"><span>Dor (0 sem dor · 10 dor máxima)</span>${scale("menstruacao.dor",d.menstruacao.dor,0,10)}</div></div>`:""}
-   </div>
+   </div>`:""}
    <div class="panel"><h3>Ligações neste dia</h3>${links.length?`<ul class="clean small">${links.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:'<p class="note">Quando registas um sintoma até 6 horas depois de uma refeição, a ligação aparece aqui.</p>'}</div>
    ${guiaFezes()}
   </div></div>`;
@@ -659,7 +724,7 @@ function guiaFezes(){
 function tlItem(k,x){
   let tag,title,meta=[];
   if(k==="ref"){tag='<span class="tag t-ref">'+esc(x.tipo||"Refeição")+'</span>';title=esc(x.descricao);if(x.local)meta.push(x.local);if(x.fome)meta.push("fome "+x.fome+"/10");if(x.saciedade)meta.push("saciedade "+x.saciedade+"/10");if(x.foraPlano)meta.push("fora do plano")}
-  else if(k==="sin"){tag='<span class="tag t-sin">Sintoma</span>';title=esc(x.tipo)+` <span class="muted">· intensidade ${esc(x.intensidade)}/5</span>`;if(x.nota)meta.push(x.nota)}
+  else if(k==="sin"){tag='<span class="tag t-sin">Sintoma</span>';title=esc(x.tipo)+` <span class="muted">· intensidade ${esc(x.intensidade)}/5</span>`;(x.local||[]).forEach(l=>meta.push(l));if(x.localTxt)meta.push(x.localTxt);if(x.nota)meta.push(x.nota)}
   else{const al=SINAIS.filter(([s])=>x[s]).map(([,l])=>l);
     tag='<span class="tag t-fez">Fezes</span>'+(al.length?` <span class="tag t-alerta">${esc(al.join(", "))}</span>`:"");title="Bristol tipo "+esc(x.bristol)+` <span class="muted">· ${esc(BRISTOL[x.bristol]||"")}</span>`;
     [x.forma,x.cor,x.cheiro,x.incompleta?"evacuação incompleta":"",x.esforco?"com esforço":"",x.nota].forEach(v=>v&&meta.push(v))}
@@ -678,7 +743,10 @@ function entryForm(k,x){
     <label class="field"><span>O que comeste e bebeste</span><textarea name="descricao" required placeholder="Ex.: arroz basmati, frango grelhado, salada de alface e tomate, água">${esc(x.descricao||"")}</textarea></label>
     <div class="fgrid"><label class="field"><span>Fome antes (1-10)</span><input type="number" inputmode="numeric" name="fome" min="1" max="10" value="${esc(x.fome||"")}"></label><label class="field"><span>Saciedade depois (1-10)</span><input type="number" inputmode="numeric" name="saciedade" min="1" max="10" value="${esc(x.saciedade||"")}"></label></div>
     <label class="row"><input type="checkbox" name="foraPlano" ${x.foraPlano?"checked":""}> Refeição fora do plano</label>${foto}`}
-  if(k==="sin"){f=`<div class="fgrid">${hora}<label class="field"><span>Sintoma</span><select name="tipo">${SINT.map(s=>`<option ${x.tipo===s?"selected":""}>${s}</option>`).join("")}</select></label></div>
+  if(k==="sin"){const base=SINT.filter(s=>s!=="Outro"),meus=tiposProprios().filter(t=>!base.includes(t));const loc=x.local||[];
+    f=`<div class="fgrid">${hora}<label class="field"><span>Sintoma</span><select name="tipo" id="sin-tipo">${base.concat(meus).map(s=>`<option ${x.tipo===s?"selected":""}>${esc(s)}</option>`).join("")}<option value="__outro">Outro (escrever)…</option></select></label></div>
+    <label class="field" id="sin-outro" hidden><span>Qual?</span><input type="text" name="tipoOutro" placeholder="Ex.: ardor, peso no estômago"></label>
+    <div class="field"><span>Onde sentiste? (podes escolher várias)</span><div class="row">${LOCAIS.map(l=>`<button type="button" class="chip" data-act="mmulti" data-name="local" data-val="${esc(l)}" aria-pressed="${loc.includes(l)}">${esc(l)}</button>`).join("")}</div><input type="hidden" name="local" value="${esc(loc.join("|"))}"><input type="text" name="localTxt" value="${esc(x.localTxt||"")}" placeholder="Outro sítio (escreve)" style="margin-top:6px"></div>
     <div class="field"><span>Intensidade (1 ligeira · 5 muito forte)</span><div class="scale">${[1,2,3,4,5].map(i=>`<button type="button" data-act="mset" data-name="intensidade" data-val="${i}" aria-pressed="${+(x.intensidade||3)===i}">${i}</button>`).join("")}</div><input type="hidden" name="intensidade" value="${esc(x.intensidade||3)}"></div>
     <label class="field"><span>Notas</span><input type="text" name="nota" value="${esc(x.nota||"")}" placeholder="Ex.: depois de uma reunião difícil"></label>`}
   if(k==="fez"){const b=x.bristol||4;f=`${hora}
@@ -747,6 +815,7 @@ function planoForm(){const c=cfg(),p=c.plano;
   openModal(`<form class="sheet" data-form="plano"><div class="ph"><h2>Plano e metas</h2><button type="button" class="iconbtn" data-act="fechar" aria-label="Fechar">×</button></div>
   <div class="fgrid"><label class="field"><span>O teu nome</span><input type="text" name="paciente" value="${esc(c.paciente)}"></label><label class="field"><span>Nutricionista</span><input type="text" name="nutricionista" value="${esc(c.nutricionista)}"></label>
   <label class="field"><span>Início do programa</span><input type="date" name="inicio" value="${esc(c.inicio)}"></label><label class="field"><span>Duração (dias)</span><input type="number" name="duracaoDias" value="${esc(c.duracaoDias)}"></label></div>
+  <label class="row small"><input type="checkbox" name="semMenstruacao" ${c.semMenstruacao?"checked":""}> Não tenho menstruação (esconde o registo menstrual)</label>
   <div class="fgrid"><label class="field"><span>Meta de passos</span><input type="number" name="m_passos" value="${esc(c.metas.passos)}"></label><label class="field"><span>Meta de água (copos)</span><input type="number" name="m_agua" value="${esc(c.metas.agua)}"></label><label class="field"><span>Meta de sono (h)</span><input type="number" step="0.5" name="m_sono" value="${esc(c.metas.sono)}"></label><label class="field"><span>Meta de atividade (min)</span><input type="number" name="m_atividade" value="${esc(c.metas.atividade)}"></label></div>
   <label class="field"><span>Hábitos extra no checklist (um por linha)</span><textarea name="habitosExtra">${esc((c.habitosExtra||[]).join("\n"))}</textarea></label>
   <label class="field"><span>Objetivos (um por linha)</span><textarea name="objetivos">${esc((p.objetivos||[]).join("\n"))}</textarea></label>
@@ -791,37 +860,59 @@ function vDefinicoes(){
   const n=Object.values(S.dias).filter(dayHas).length;
   return `<div class="section-h"><div><h2>Definições</h2><p class="muted small">${n} dias com registos guardados neste telemóvel</p></div></div>
   <div class="grid g2" style="align-items:start">
-   <div class="panel"><h3>Enviar à nutricionista</h3><p class="small">Cria um ficheiro Excel com o resumo e todos os registos do período escolhido na Visão geral (agora: ${esc(fdate(rangeKeys()[0]))} a ${esc(fdate(rangeKeys().slice(-1)[0]))}). Podes enviá-lo por email ou WhatsApp.</p>
-    <div class="row" style="margin-top:10px"><button class="btn acc" data-act="export-pac">Criar e enviar Excel</button></div></div>
+   ${painelPdf()}
    ${painelCopia()}
    ${painelInstalacao()}
    <div class="panel"><h3>Apagar tudo</h3><p class="small">Apaga todos os registos deste telemóvel. Guarda primeiro uma cópia de segurança.</p><div class="row" style="margin-top:10px"><button class="btn danger" data-act="apagar-tudo">${ui.apagarTudo?"Confirmar: apagar tudo":"Apagar todos os registos"}</button>${ui.apagarTudo?'<button class="btn ghost" data-act="apagar-nao">Cancelar</button>':""}</div></div>
   </div>`;
 }
 
-/* ---------- exportar ---------- */
-function rnd(v,d){return v==null||isNaN(v)?null:Math.round(v*Math.pow(10,d==null?1:d))/Math.pow(10,d==null?1:d)}
-function moda(a){const c={};a.forEach(x=>{if(x!=null&&x!=="")c[x]=(c[x]||0)+1});const k=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];return k==null?null:+k}
-async function exportPaciente(){
-  const ks=rangeKeys(),c=cfg(),st=stats(ks),D=ks.map(k=>S.dias[k]).filter(Boolean),hb=n=>st.hab.find(h=>h.n===n)||{};
-  const rk=rankSintomas(st.SI);
-  const resumo=[["Indicador","Valor"],["Paciente",c.paciente||""],["Período",ks[0]+" a "+ks[ks.length-1]],["Início do acompanhamento",c.inicio],
-    ["Dias de registo",st.reg.length],["Dias no período",ks.length],["Dias com as 3 refeições principais",st.completos],["Refeições registadas",st.R.length],["Refeições fora do plano",st.fora],
-    ["Sintomas registados",st.SI.length],["Sintoma mais frequente",rk[0]?rk[0].t+" ("+rk[0].n+"x)":""],["Intensidade média dos sintomas (1-5)",rnd(avg(st.SI.map(x=>+x.intensidade)))],["Variação da carga de sintomas (%)",st.delta==null?null:rnd(st.delta*100,0)],
-    ["Evacuações registadas",st.FZ.length],["Evacuações por dia",rnd(st.evacDia)],["Bristol mais frequente",moda(st.FZ.map(f=>+f.bristol))],["Evacuações com sangue",st.FZ.filter(f=>f.sangue).length],["Evacuações com gordura",st.FZ.filter(f=>f.gordura).length],["Evacuações com muco",st.FZ.filter(f=>f.muco).length],
-    ["Motivação média (1-10)",rnd(st.mot)],["Passos médios",rnd(hb("Passos").v,0)],["Água média (copos)",rnd(hb("Água (copos)").v)],["Atividade física média (min)",rnd(hb("Atividade física (min)").v,0)],
-    ["Sono médio (h)",rnd(hb("Sono (horas)").v)],["Qualidade do sono média (1-5)",rnd(st.sonoQ)],["Stress médio (1-10)",rnd(avg(D.map(d=>d.mental&&d.mental.stress)))],["Humor médio (1-5)",rnd(avg(D.map(d=>d.mental&&d.mental.humor)))]];
-  const sint=[["Sintoma","Vezes","Dias","Intensidade média","Último registo"],...rk.map(r=>[r.t,r.n,r.dias,rnd(r.int),r.ult])];
-  const dia=[["Data","Com registo","Motivação","Refeições","Fora do plano","Sintomas","Carga de sintomas","Evacuações","Bristol","Passos","Água (copos)","Atividade (min)","Sono (h)","Qualidade do sono","Despertares","Stress","Humor","Menstruação - fluxo","Menstruação - dor","Notas"]];
-  ks.forEach(k=>{const d=S.dias[k];if(!d){dia.push([k,"não"]);return}const h=d.habitos||{},m=d.mental||{},me=d.menstruacao||{};
-    dia.push([k,dayHas(d)?"sim":"não",d.motivacao,(d.refeicoes||[]).length,foraN(d),(d.sintomas||[]).length,sload(d),(d.fezes||[]).length,(d.fezes||[]).map(f=>f.bristol).join(", "),h.passos,h.agua,h.atividadeMin,h.sonoHoras,h.sonoQualidade,h.despertares,m.stress,m.humor,me.dia?(me.fluxo||"sim"):"",me.dor==null?"":me.dor,m.nota||""])});
-  const sin=[["Data","Hora","Sintoma","Intensidade","Nota"]],fez=[["Data","Hora","Bristol","Consistência","Forma","Cor","Cheiro","Sangue","Gordura","Muco","Incompleta","Esforço","Nota"]],ref=[["Data","Hora","Tipo","Local","Descrição","Fome","Saciedade","Fora do plano"]];
-  ks.forEach(k=>{const d=S.dias[k];if(!d)return;
-    (d.sintomas||[]).forEach(x=>sin.push([k,x.hora,x.tipo,+x.intensidade||null,x.nota]));
-    (d.fezes||[]).forEach(x=>fez.push([k,x.hora,+x.bristol||null,BRISTOL[x.bristol]||"",x.forma,x.cor,x.cheiro,x.sangue?"sim":"",x.gordura?"sim":"",x.muco?"sim":"",x.incompleta?"sim":"",x.esforco?"sim":"",x.nota]));
-    (d.refeicoes||[]).forEach(x=>ref.push([k,x.hora,x.tipo,x.local,x.descricao,x.fome,x.saciedade,x.foraPlano?"sim":"não"]))});
-  const blob=xlsxBlob([{name:"Resumo",rows:resumo,widths:[40,28]},{name:"Sintomas mais presentes",rows:sint},{name:"Por dia",rows:dia},{name:"Sintomas",rows:sin},{name:"Fezes",rows:fez},{name:"Refeições",rows:ref}]);
-  await partilharOuDescarregar(blob,`registos-${slug(c.paciente)}-${ks[0]}-a-${ks[ks.length-1]}.xlsx`,"Os meus registos");
+/* ---------- resumo em PDF ---------- */
+const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["diario","Registos dia a dia (última página)"]];
+const PDF_PERS=[["7","Últimos 7 dias"],["14","Últimos 14 dias"],["30","Últimos 30 dias"],["inicio","Desde o início do acompanhamento"],["custom","Datas à escolha"]];
+const PDF={secs:PDF_SECS.map(s=>s[0]).filter(s=>s!=="diario"),pers:["7","14","30","inicio"],de:"",ate:""};
+function keysPer(p){const c=cfg();let de,ate=today();
+  if(p==="custom"){de=PDF.de||c.inicio;ate=PDF.ate||today()}else if(p==="inicio")de=c.inicio;else de=addD(ate,-(+p-1));
+  if(de>ate)[de,ate]=[ate,de];const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}return ks}
+function painelPdf(){
+  const secs=PDF_SECS.filter(([k])=>k!=="menstruacao"||temMenstruacao());
+  return `<div class="panel"><h3>Resumo em PDF para a nutricionista</h3>
+   <p class="small" style="margin-top:6px">Cria um PDF com a visão geral, uma página por período. Escolhe o que entra e depois toca em "Guardar como PDF" (ou "Partilhar") no ecrã que abre.</p>
+   <p class="label" style="margin:12px 0 6px">Períodos (uma página cada)</p>
+   <div class="stack" style="gap:6px">${PDF_PERS.map(([k,l])=>`<label class="row small"><input type="checkbox" name="pdfper" value="${k}" ${PDF.pers.includes(k)?"checked":""}> ${l}</label>`).join("")}</div>
+   ${PDF.pers.includes("custom")?`<div class="row" style="margin-top:8px"><label class="field"><span>De</span><input type="date" id="pdf-de" value="${PDF.de||cfg().inicio}" max="${today()}"></label><label class="field"><span>Até</span><input type="date" id="pdf-ate" value="${PDF.ate||today()}" max="${today()}"></label></div>`:""}
+   <p class="label" style="margin:14px 0 6px">Informação a incluir</p>
+   <div class="stack" style="gap:6px">${secs.map(([k,l])=>`<label class="row small"><input type="checkbox" name="pdfsec" value="${k}" ${PDF.secs.includes(k)?"checked":""}> ${l}</label>`).join("")}</div>
+   <div class="row" style="margin-top:14px"><button class="btn acc" data-act="pdf">Criar PDF</button></div></div>`;
+}
+function diarioPdf(ks){
+  const linhas=ks.filter(k=>dayHas(S.dias[k])).map(k=>{const d=S.dias[k],s=d.sintomas||[],f=d.fezes||[],m=d.mental||{};
+    return `<tr><td class="nw">${esc(fdate(k,true))}</td><td class="num">${d.motivacao??"-"}</td>
+     <td>${s.length?s.map(x=>esc(x.tipo)+" "+(x.intensidade||"")+((x.local||[]).length?" ("+esc(x.local.join(", "))+")":"")).join("; "):(d.semSintomas?"sem sintomas":"-")}</td>
+     <td>${f.length?f.map(x=>"tipo "+x.bristol+(x.cor?", "+esc(x.cor):"")+(SINAIS.some(([q])=>x[q])?", "+SINAIS.filter(([q])=>x[q]).map(z=>z[1].toLowerCase()).join("/"):"")).join("; "):(d.semFezes?"sem evacuação":"-")}</td>
+     <td class="num">${(d.refeicoes||[]).length}${foraN(d)?" ("+foraN(d)+" fora)":""}</td>
+     ${temMenstruacao()?`<td>${d.menstruacao&&d.menstruacao.dia?esc(d.menstruacao.fluxo||"sim"):""}</td>`:""}
+     <td>${esc([m.nota,...s.map(x=>x.nota),...f.map(x=>x.nota)].filter(Boolean).join(" · "))}</td></tr>`}).join("");
+  return `<div class="panel solto"><div class="ph"><h3>Registos dia a dia</h3><span class="note">${esc(fdate(ks[0]))} a ${esc(fdate(ks[ks.length-1]))}</span></div>
+   ${linhas?`<table class="ptab"><thead><tr><th>Dia</th><th>Motiv.</th><th>Sintomas (intensidade)</th><th>Fezes</th><th>Refeições</th>${temMenstruacao()?"<th>Menstr.</th>":""}<th>Notas</th></tr></thead><tbody>${linhas}</tbody></table>`:'<div class="empty">Sem registos.</div>'}</div>`;
+}
+function gerarPdf(){
+  const pers=PDF_PERS.map(p=>p[0]).filter(p=>PDF.pers.includes(p)),secs=PDF.secs.filter(s=>s!=="menstruacao"||temMenstruacao());
+  if(!pers.length){toast("Escolhe pelo menos um período.");return}
+  if(!secs.length){toast("Escolhe pelo menos um tipo de informação.");return}
+  const c=cfg(),nome=PDF_PERS.reduce((o,[k,l])=>(o[k]=l,o),{});
+  const cab=(t,ks)=>`<div class="pcab"><img src="${document.querySelector(".logo").src}" alt=""><div><h2>${esc(t)}</h2><p>${esc(c.paciente||"")} · ${esc(fdate(ks[0],true))} a ${esc(fdate(ks[ks.length-1],true))} (${ks.length} dias)</p></div><span>Gerado a ${esc(fdate(today()))}</span></div>`;
+  let h="",maior=null;
+  pers.forEach(p=>{const ks=keysPer(p),B=blocos(ks);if(!maior||ks.length>maior.length)maior=ks;
+    const vis=secs.filter(s=>s!=="diario"&&B[s]);if(!vis.length)return;
+    h+=`<section class="pg">${cab(nome[p],ks)}${vis.includes("kpis")?B.kpis:""}<div class="pgrid">${vis.filter(s=>s!=="kpis").map(s=>B[s]).join("")}</div></section>`});
+  if(secs.includes("diario"))h+=`<section class="pg">${cab("Registos dia a dia",maior)}${diarioPdf(maior)}</section>`;
+  let root=document.getElementById("print-root");if(!root){root=document.createElement("div");root.id="print-root";document.body.appendChild(root)}
+  root.innerHTML=h;
+  const tema=document.documentElement.dataset.theme;document.documentElement.dataset.theme="light";
+  const fim=()=>{if(tema)document.documentElement.dataset.theme=tema;else delete document.documentElement.dataset.theme;window.removeEventListener("afterprint",fim)};
+  window.addEventListener("afterprint",fim);
+  setTimeout(()=>{try{window.print()}catch(e){toast("Este navegador não permite criar o PDF.")}},60);
 }
 
 /* ---------- eventos ---------- */
@@ -831,7 +922,6 @@ document.addEventListener("click",async e=>{
   if(el.tagName==="INPUT"&&el.type==="checkbox")return;
   switch(a){
     case "fechar":closeModal();break;
-    case "export-pac":try{await exportPaciente()}catch(err){toast("Não foi possível criar o ficheiro.")}break;
     case "periodo":ui.periodo=v;render();break;
     case "dia":{const n=addD(ui.dia,+v);if(n<=today()){ui.dia=n;render()}break}
     case "ir-dia":ui.dia=v;render();break;
@@ -846,6 +936,9 @@ document.addEventListener("click",async e=>{
     case "mset":{const f=el.closest("form");f.querySelector(`input[name="${el.dataset.name}"]`).value=v;el.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===el));const bd=f.querySelector("#bristol-desc");if(bd&&el.dataset.name==="bristol")bd.innerHTML=`<b>${esc(BRISTOL[v])}.</b> ${esc(BRISTOL_INFO[v])}`;break}
     case "mchip":{const f=el.closest("form"),n=el.dataset.name,inp=f.querySelector(`input[name="${n}"]`);const on=inp.value!==v;inp.value=on?v:"";el.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",on&&b===el));
       const info={forma:FORMA_INFO,cor:COR_INFO,cheiro:CHEIRO_INFO}[n];const sp=f.querySelector(`[data-info="${n}"]`);if(sp)sp.textContent=on&&info[v]||"";break}
+    case "mmulti":{const f=el.closest("form"),inp=f.querySelector(`input[name="${el.dataset.name}"]`);let l=inp.value.split("|").filter(Boolean);l=l.includes(v)?l.filter(z=>z!==v):l.concat(v);inp.value=l.join("|");el.setAttribute("aria-pressed",l.includes(v));break}
+    case "pdf":gerarPdf();break;
+    case "pdf-sec":case "pdf-per":break;
     case "sem-foto":modalState.foto=null;document.getElementById("foto-prev").innerHTML="";break;
     case "edit-plano":planoForm();break;
     case "apagar-tudo":if(!ui.apagarTudo){ui.apagarTudo=1;render()}else{ui.apagarTudo=0;S.dias={};S.config=null;STORE.flush();location.hash="";render();toast("Registos apagados")}break;
@@ -854,6 +947,10 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",async e=>{
   const t=e.target;
+  if(t.id==="sin-tipo"){const o=document.getElementById("sin-outro");o.hidden=t.value!=="__outro";if(!o.hidden)o.querySelector("input").focus();return}
+  if(t.name==="pdfsec"||t.name==="pdfper"){const k=t.name==="pdfsec"?"secs":"pers";const set=new Set(PDF[k]);t.checked?set.add(t.value):set.delete(t.value);PDF[k]=[...set];if(t.value==="custom")render();return}
+  if(t.id==="pdf-de"){PDF.de=t.value;return}
+  if(t.id==="pdf-ate"){PDF.ate=t.value;return}
   if(t.id==="dia-pick"&&t.value){ui.dia=t.value>today()?today():t.value;render();return}
   if(t.id==="r-de"){ui.de=t.value;render();return}
   if(t.id==="r-ate"){ui.ate=t.value;render();return}
@@ -864,15 +961,16 @@ document.addEventListener("change",async e=>{
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();const f=e.target,k=f.dataset.form,fd=new FormData(f);const g=n=>(fd.get(n)||"").toString().trim();
-  if(k==="inicio"){saveCfg(Object.assign(clone(DEFCFG),{paciente:g("paciente"),inicio:g("inicio")||today(),nutricionista:g("nutricionista")}));location.hash="diario";return}
+  if(k==="inicio"){saveCfg(Object.assign(clone(DEFCFG),{paciente:g("paciente"),inicio:g("inicio")||today(),nutricionista:g("nutricionista"),semMenstruacao:fd.has("semMenstruacao")}));location.hash="diario";return}
   if(k==="entry"){const kind=f.dataset.k;const id=f.dataset.id||uid();let x={id,hora:g("hora")};
     if(kind==="ref")Object.assign(x,{tipo:g("tipo"),local:g("local"),descricao:g("descricao"),fome:g("fome")?+g("fome"):null,saciedade:g("saciedade")?+g("saciedade"):null,foraPlano:fd.has("foraPlano"),foto:modalState.foto||null});
-    if(kind==="sin")Object.assign(x,{tipo:g("tipo"),intensidade:+g("intensidade")||3,nota:g("nota")});
+    if(kind==="sin"){let tp=g("tipo");if(tp==="__outro"){tp=g("tipoOutro")||"Outro";tp=tp.charAt(0).toUpperCase()+tp.slice(1)}
+      Object.assign(x,{tipo:tp,intensidade:+g("intensidade")||3,local:g("local").split("|").filter(Boolean),localTxt:g("localTxt"),nota:g("nota")})}
     if(kind==="fez")Object.assign(x,{bristol:+g("bristol")||4,forma:g("forma"),cor:g("cor"),cheiro:g("cheiro"),sangue:fd.has("sangue"),gordura:fd.has("gordura"),muco:fd.has("muco"),incompleta:fd.has("incompleta"),esforco:fd.has("esforco"),nota:g("nota"),foto:modalState.foto||null});
     dayMut(d=>{const l=d[KCOL[kind]];const i=l.findIndex(y=>y.id===id);if(i>=0)l[i]=x;else l.push(x);if(kind==="sin")d.semSintomas=false;if(kind==="fez")d.semFezes=false});closeModal();
     if(ui.dia!==today())toast("Guardado em "+fdate(ui.dia));return}
   if(k==="plano"){const lines=n=>g(n).split("\n").map(s=>s.trim()).filter(Boolean);const c=clone(S.config)||{};
-    Object.assign(c,{paciente:g("paciente"),nutricionista:g("nutricionista"),inicio:g("inicio")||today(),duracaoDias:+g("duracaoDias")||120,metas:{passos:+g("m_passos")||8000,agua:+g("m_agua")||8,sono:+g("m_sono")||7.5,atividade:+g("m_atividade")||30},habitosExtra:lines("habitosExtra"),
+    Object.assign(c,{paciente:g("paciente"),nutricionista:g("nutricionista"),inicio:g("inicio")||today(),duracaoDias:+g("duracaoDias")||90,semMenstruacao:fd.has("semMenstruacao"),metas:{passos:+g("m_passos")||8000,agua:+g("m_agua")||8,sono:+g("m_sono")||7.5,atividade:+g("m_atividade")||30},habitosExtra:lines("habitosExtra"),
       plano:{objetivos:lines("objetivos"),fases:lines("fases").map(l=>{const [t,f,a]=l.split("|").map(s=>(s||"").trim());return {titulo:t,foco:f||"",acoes:(a||"").split(";").map(s=>s.trim()).filter(Boolean)}}),
         suplementacao:lines("sup").map(l=>{const [n,d,q]=l.split("|").map(s=>(s||"").trim());return {nome:n,dose:d||"",quando:q||""}}),notas:g("notas")}});
     saveCfg(c);closeModal();toast("Plano guardado");return}
