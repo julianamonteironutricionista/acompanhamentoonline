@@ -1,11 +1,13 @@
 {
-  "name": "Acompanhamento 4 Meses",
-  "short_name": "Acompanhamento",
+  "name": "Planeamento de refeições",
+  "short_name": "Refeições",
   "lang": "pt-PT",
-  "start_url": "./#geral",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#F7F4EB",
-  "theme_color": "#7E6240",
+  "background_color": "#F6F4EA",
+  "theme_color": "#F6F4EA",
   "icons": [
     {
       "src": "icone-192.png",
