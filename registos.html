@@ -257,7 +257,7 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.02-2311";
+const VERSAO="2026.12.03-1018";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -345,7 +345,7 @@ async function guardarCopia(){
 }
 function restaurarCopia(file){
   const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||d.app!==APP.id||!d.estado)throw 0;
-      Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,APP.blank(),d.estado);STORE.flush();toast("Cópia restaurada");render()}
+      Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,APP.blank(),d.estado);if(APP.afterLoad)APP.afterLoad();STORE.flush();toast("Cópia restaurada");render()}
     catch(e){toast("Este ficheiro não é uma cópia de segurança desta app.")}};r.readAsText(file);
 }
 function painelCopia(){
@@ -413,7 +413,7 @@ const REL=[["familiar","Familiar"],["romantica","Romântica"],["parental","Paren
 const RELLBL=["","Muito mal","Mal","Neutro","Bem","Muito bem"];
 const TURNO=["Manhã","Tarde","Noite","Folga","Sem turnos"];
 const MODAL=["Escritório","Teletrabalho","Híbrido","Não trabalhei"];
-const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:90,semMenstruacao:false,metas:{passos:8000,agua:8,sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
+const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:90,semMenstruacao:false,metas:{passos:8000,aguaL:2,aguaUnid:"copos",sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
 const TABS=[["geral","Visão geral"],["diario","Diário"],["checklist","Checklist do dia"],["mental","Saúde mental"],["plano","O meu plano"],["definicoes","Definições"]];
 
 const S={config:null,dias:{}};
@@ -421,10 +421,22 @@ const ui={tab:"geral",dia:today(),periodo:"7",de:"",ate:""};
 const APP={id:"registos",
   blank:()=>({config:null,dias:{}}),
   tabs:()=>S.config?TABS:[],
-  afterLoad(){if(S.config&&S.config.duracaoDias===120)S.config.duracaoDias=90},
+  afterLoad(){if(S.config&&S.config.duracaoDias===120)S.config.duracaoDias=90;
+    /* água: antes guardada em copos de 250 ml, agora em litros (mostra em copos ou litros) */
+    const m=S.config&&S.config.metas;if(m&&m.agua!=null&&m.aguaL==null){m.aguaL=m.agua*COPO;delete m.agua}
+    Object.values(S.dias||{}).forEach(d=>{const h=d.habitos;if(h&&h.agua!=null&&h.aguaL==null){h.aguaL=h.agua*COPO;delete h.agua}})},
   view(){if(!S.config)return vBoasVindas();return ({geral:vGeral,diario:vDiario,checklist:vChecklist,plano:vPlano,mental:vMental,definicoes:vDefinicoes}[ui.tab]||vGeral)()}
 };
 function cfg(){const c=S.config||{};return Object.assign({},DEFCFG,c,{metas:Object.assign({},DEFCFG.metas,c.metas||{}),plano:Object.assign({},DEFCFG.plano,c.plano||{})})}
+const COPO=0.25;
+function aguaUnid(){return cfg().metas.aguaUnid==="litros"?"litros":"copos"}
+function aguaVer(L){if(L==null)return null;return aguaUnid()==="litros"?Math.round(L*100)/100:Math.round(L/COPO*10)/10}
+function aguaTxt(L){const v=aguaVer(L);if(v==null)return "-";return aguaUnid()==="litros"?nf(v,2)+" L":nf(v)+(v===1?" copo":" copos")}
+function aguaPara(v){return v===""||v==null||isNaN(v)?null:(aguaUnid()==="litros"?+v:+v*COPO)}
+/* dias seguidos de registos depois de completar o acompanhamento: pode falhar 1 ou 2 dias, 3 seguidos recomeça */
+function sequencia(){const c=cfg(),fim=addD(c.inicio,c.duracaoDias-1),hj=today();let ini=null,ult=null,falhas=0;
+  for(let k=addD(fim,1);k<=hj;k=addD(k,1)){if(dayHas(S.dias[k])){if(!ini)ini=k;ult=k;falhas=0}else if(k!==hj){falhas++;if(falhas>=3){ini=null;ult=null}}}
+  return {dias:ini?diffD(ini,ult)+1:0,falhas,ini}}
 function nMeses(){return Math.max(1,Math.round(cfg().duracaoDias/30))}
 function temMenstruacao(){return !cfg().semMenstruacao}
 function saveCfg(c){S.config=c;STORE.save();render()}
@@ -439,7 +451,14 @@ function renderHeader(){
   document.getElementById("h-nome").textContent=c.paciente||"";
   const prog=document.getElementById("h-prog");
   if(!S.config){prog.innerHTML="";document.getElementById("h-banner").innerHTML=updBanner();return}
-  const dia=Math.max(0,Math.min(c.duracaoDias,diffD(c.inicio,today())+1));const pct=Math.round(dia/c.duracaoDias*100);
+  const diaReal=diffD(c.inicio,today())+1;
+  if(diaReal>c.duracaoDias){const sq=sequencia(),meta=Math.max(30,Math.ceil((sq.dias+1)/30)*30),pp=Math.round(sq.dias/meta*100);
+    prog.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small"><b>✓ ${nMeses()} meses concluídos</b></span><span class="small muted">Dia ${diaReal} · início ${esc(fdate(c.inicio))}</span></div>
+     <div class="row" style="justify-content:space-between;margin-top:4px"><span class="small"><b class="num">${sq.dias}</b> ${sq.dias===1?"dia seguido":"dias seguidos"} de registos</span><span class="small muted">próxima meta: ${meta} dias</span></div>
+     <div class="progbar" role="progressbar" aria-valuenow="${pp}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pp}%"></i></div>
+     <div class="small muted" style="margin-top:3px">${sq.falhas===2?"Já falhaste 2 dias: regista hoje para não recomeçar a contagem.":"Podes falhar 1 ou 2 dias. Ao 3.º dia seguido sem registos, a contagem recomeça."}</div>`;
+    document.getElementById("h-banner").innerHTML=updBanner();return}
+  const dia=Math.max(0,diaReal);const pct=Math.round(dia/c.duracaoDias*100);
   prog.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small"><b class="num">Dia ${dia}</b> <span class="muted">de ${c.duracaoDias}</span></span><span class="small muted">Início ${esc(fdate(c.inicio))}</span></div><div class="progbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="progmonths" style="grid-template-columns:repeat(${nMeses()},1fr)">${Array.from({length:nMeses()},(_,i)=>`<span>Mês ${i+1}</span>`).join("")}</div>`;
   document.getElementById("h-banner").innerHTML=updBanner();
 }
@@ -465,7 +484,7 @@ function datenav(){const k=ui.dia,t=today();return `<div class="datenav"><button
 function itensDia(d){const t=(d.refeicoes||[]).map(r=>r.tipo),h=d.habitos||{},m=d.mental||{};
   return [["Motivação do dia",d.motivacao!=null,"diario"],["Pequeno-almoço",t.includes("Pequeno-almoço"),"diario"],["Almoço",t.includes("Almoço"),"diario"],["Jantar",t.includes("Jantar"),"diario"],
     ["Sintomas (ou “sem sintomas”)",(d.sintomas||[]).length>0||!!d.semSintomas,"diario"],["Fezes (ou “sem evacuação”)",(d.fezes||[]).length>0||!!d.semFezes,"diario"],
-    ["Sono",h.sonoHoras!=null,"checklist"],["Passos",h.passos!=null,"checklist"],["Água",h.agua!=null,"checklist"],["Check-in emocional",m.humor!=null,"mental"]]}
+    ["Sono",h.sonoHoras!=null,"checklist"],["Passos",h.passos!=null,"checklist"],["Água",h.aguaL!=null,"checklist"],["Check-in emocional",m.humor!=null,"mental"]]}
 function pctDia(k){const d=S.dias[k];if(!d)return 0;const it=itensDia(getDay(k));return it.filter(i=>i[1]).length/it.length}
 /* faixa com os últimos 7 dias: mostra o que falta e deixa registar em dias passados */
 function faixaDias(){
@@ -498,7 +517,7 @@ function stats(ks){
   const H=D.map(d=>d.habitos||{});
   const hab=[
     {n:"Passos",v:avg(H.map(h=>h.passos)),meta:M.passos,ok:H.filter(h=>h.passos!=null&&h.passos>=M.passos).length,t:H.filter(h=>h.passos!=null).length,d:0},
-    {n:"Água (copos)",v:avg(H.map(h=>h.agua)),meta:M.agua,ok:H.filter(h=>h.agua!=null&&h.agua>=M.agua).length,t:H.filter(h=>h.agua!=null).length},
+    {n:"Água ("+aguaUnid()+")",v:aguaVer(avg(H.map(h=>h.aguaL))),meta:aguaVer(M.aguaL),ok:H.filter(h=>h.aguaL!=null&&h.aguaL>=M.aguaL-1e-9).length,t:H.filter(h=>h.aguaL!=null).length,d:2},
     {n:"Atividade física (min)",v:avg(H.map(h=>h.atividadeMin)),meta:M.atividade,ok:H.filter(h=>h.atividadeMin!=null&&h.atividadeMin>=M.atividade).length,t:H.filter(h=>h.atividadeMin!=null).length,d:0},
     {n:"Sono (horas)",v:avg(H.map(h=>h.sonoHoras)),meta:M.sono,ok:H.filter(h=>h.sonoHoras!=null&&h.sonoHoras>=M.sono).length,t:H.filter(h=>h.sonoHoras!=null).length},
   ];
@@ -785,7 +804,9 @@ function vChecklist(){
       <div class="field"><span>Despertares</span>${stepper("habitos.despertares",h.despertares)}</div></div>
       <div class="field" style="margin-top:10px"><span>Qualidade (1 muito má · 5 muito boa)</span>${scale("habitos.sonoQualidade",h.sonoQualidade,1,5)}</div></div>
     <div class="panel"><h3>Hábitos</h3>
-      <div class="check" style="grid-template-columns:1fr auto"><span>Água <span class="muted small">(copos de 250 ml · meta ${M.agua})</span></span>${stepper("habitos.agua",h.agua)}</div>
+      <div class="check" style="grid-template-columns:1fr auto;align-items:start"><span>Água <span class="muted small">(meta ${esc(aguaTxt(M.aguaL))}${aguaUnid()==="copos"?" · copo de 250 ml":""})</span>
+        <span class="row" style="margin-top:6px"><button type="button" class="chip" data-act="agua-unid" data-val="copos" aria-pressed="${aguaUnid()==="copos"}">Copos</button><button type="button" class="chip" data-act="agua-unid" data-val="litros" aria-pressed="${aguaUnid()==="litros"}">Litros</button></span></span>
+        <span class="stepper"><button type="button" class="iconbtn" data-act="agua" data-val="-1" aria-label="Menos">-</button><input id="agua-in" type="number" inputmode="decimal" min="0" step="${aguaUnid()==="litros"?"0.25":"1"}" value="${h.aguaL==null?"":aguaVer(h.aguaL)}" aria-label="Água em ${aguaUnid()}" style="width:4.2em;text-align:center"><button type="button" class="iconbtn" data-act="agua" data-val="1" aria-label="Mais">+</button></span></div>
       <div class="check" style="grid-template-columns:1fr auto"><label class="row"><input type="checkbox" data-bind="habitos.foraPlano" ${h.foraPlano?"checked":""}> Refeições fora do plano</label>${h.foraPlano?stepper("habitos.foraPlanoN",h.foraPlanoN||1):""}</div>
       ${fpD?`<p class="note">No diário marcaste ${fpD} refeição(ões) fora do plano neste dia.</p>`:""}
       ${(c.habitosExtra||[]).map(n=>`<div class="check" style="grid-template-columns:1fr"><label class="row"><input type="checkbox" data-bind="habitos.extra.${esc(n)}" ${h.extra[n]?"checked":""}> ${esc(n)}</label></div>`).join("")}
@@ -803,7 +824,7 @@ function vPlano(){
   <div class="grid g2">
    <div class="panel"><h3>Metas diárias</h3>
     <div class="hrow"><span>Passos</span><span></span><b class="num">${nf(c.metas.passos)}</b></div>
-    <div class="hrow"><span>Água</span><span></span><b class="num">${nf(c.metas.agua)} copos</b></div>
+    <div class="hrow"><span>Água</span><span></span><b class="num">${esc(aguaTxt(c.metas.aguaL))}</b></div>
     <div class="hrow"><span>Sono</span><span></span><b class="num">${nf(c.metas.sono)} h</b></div>
     <div class="hrow"><span>Atividade física</span><span></span><b class="num">${nf(c.metas.atividade)} min</b></div></div>
    <div class="panel"><h3>Suplementação</h3>${sup.length?sup.map(s=>`<div class="hrow"><span><b>${esc(s.nome)}</b><br><span class="small muted">${esc(s.quando)}</span></span><span></span><span class="num">${esc(s.dose)}</span></div>`).join(""):'<p class="note">Sem suplementação registada.</p>'}</div>
@@ -816,7 +837,7 @@ function planoForm(){const c=cfg(),p=c.plano;
   <div class="fgrid"><label class="field"><span>O teu nome</span><input type="text" name="paciente" value="${esc(c.paciente)}"></label><label class="field"><span>Nutricionista</span><input type="text" name="nutricionista" value="${esc(c.nutricionista)}"></label>
   <label class="field"><span>Início do programa</span><input type="date" name="inicio" value="${esc(c.inicio)}"></label><label class="field"><span>Duração (dias)</span><input type="number" name="duracaoDias" value="${esc(c.duracaoDias)}"></label></div>
   <label class="row small"><input type="checkbox" name="semMenstruacao" ${c.semMenstruacao?"checked":""}> Não tenho menstruação (esconde o registo menstrual)</label>
-  <div class="fgrid"><label class="field"><span>Meta de passos</span><input type="number" name="m_passos" value="${esc(c.metas.passos)}"></label><label class="field"><span>Meta de água (copos)</span><input type="number" name="m_agua" value="${esc(c.metas.agua)}"></label><label class="field"><span>Meta de sono (h)</span><input type="number" step="0.5" name="m_sono" value="${esc(c.metas.sono)}"></label><label class="field"><span>Meta de atividade (min)</span><input type="number" name="m_atividade" value="${esc(c.metas.atividade)}"></label></div>
+  <div class="fgrid"><label class="field"><span>Meta de passos</span><input type="number" name="m_passos" value="${esc(c.metas.passos)}"></label><label class="field"><span>Meta de água</span><span class="row" style="flex-wrap:nowrap"><input type="number" inputmode="decimal" step="any" min="0" name="m_agua" value="${esc(aguaVer(c.metas.aguaL))}" style="min-width:0"><select name="m_agua_unid"><option value="copos" ${aguaUnid()==="copos"?"selected":""}>copos</option><option value="litros" ${aguaUnid()==="litros"?"selected":""}>litros</option></select></span></label><label class="field"><span>Meta de sono (h)</span><input type="number" step="0.5" name="m_sono" value="${esc(c.metas.sono)}"></label><label class="field"><span>Meta de atividade (min)</span><input type="number" name="m_atividade" value="${esc(c.metas.atividade)}"></label></div>
   <label class="field"><span>Hábitos extra no checklist (um por linha)</span><textarea name="habitosExtra">${esc((c.habitosExtra||[]).join("\n"))}</textarea></label>
   <label class="field"><span>Objetivos (um por linha)</span><textarea name="objetivos">${esc((p.objetivos||[]).join("\n"))}</textarea></label>
   <label class="field"><span>Fases: título | foco | ação 1; ação 2 (uma fase por linha)</span><textarea name="fases" style="min-height:110px">${esc((p.fases||[]).map(f=>[f.titulo,f.foco,(f.acoes||[]).join("; ")].join(" | ")).join("\n"))}</textarea></label>
@@ -937,6 +958,8 @@ document.addEventListener("click",async e=>{
     case "mchip":{const f=el.closest("form"),n=el.dataset.name,inp=f.querySelector(`input[name="${n}"]`);const on=inp.value!==v;inp.value=on?v:"";el.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",on&&b===el));
       const info={forma:FORMA_INFO,cor:COR_INFO,cheiro:CHEIRO_INFO}[n];const sp=f.querySelector(`[data-info="${n}"]`);if(sp)sp.textContent=on&&info[v]||"";break}
     case "mmulti":{const f=el.closest("form"),inp=f.querySelector(`input[name="${el.dataset.name}"]`);let l=inp.value.split("|").filter(Boolean);l=l.includes(v)?l.filter(z=>z!==v):l.concat(v);inp.value=l.join("|");el.setAttribute("aria-pressed",l.includes(v));break}
+    case "agua":dayMut(d=>{const L=d.habitos.aguaL||0;d.habitos.aguaL=Math.max(0,Math.round((L+ +v*COPO)*100)/100)});break;
+    case "agua-unid":{const c=clone(S.config);c.metas=Object.assign({},cfg().metas,c.metas,{aguaUnid:v});saveCfg(c);break}
     case "pdf":gerarPdf();break;
     case "pdf-sec":case "pdf-per":break;
     case "sem-foto":modalState.foto=null;document.getElementById("foto-prev").innerHTML="";break;
@@ -954,6 +977,7 @@ document.addEventListener("change",async e=>{
   if(t.id==="dia-pick"&&t.value){ui.dia=t.value>today()?today():t.value;render();return}
   if(t.id==="r-de"){ui.de=t.value;render();return}
   if(t.id==="r-ate"){ui.ate=t.value;render();return}
+  if(t.id==="agua-in"){const L=aguaPara(t.value);dayMut(d=>d.habitos.aguaL=L==null?null:Math.max(0,L));return}
   if(t.id==="motivacao"){dayMut(d=>d.motivacao=+t.value);return}
   if(t.id==="stress"){dayMut(d=>d.mental.stress=+t.value);return}
   if(t.id==="foto-in"&&t.files[0]){const btn=document.getElementById("save-entry");btn.disabled=true;btn.textContent="A carregar foto…";try{modalState.foto=await processPhoto(t.files[0]);document.getElementById("foto-prev").innerHTML=photoHtml(modalState.foto)}catch(err){toast("Não foi possível ler esta imagem.")}btn.disabled=false;btn.textContent="Guardar";return}
@@ -970,7 +994,7 @@ document.addEventListener("submit",e=>{
     dayMut(d=>{const l=d[KCOL[kind]];const i=l.findIndex(y=>y.id===id);if(i>=0)l[i]=x;else l.push(x);if(kind==="sin")d.semSintomas=false;if(kind==="fez")d.semFezes=false});closeModal();
     if(ui.dia!==today())toast("Guardado em "+fdate(ui.dia));return}
   if(k==="plano"){const lines=n=>g(n).split("\n").map(s=>s.trim()).filter(Boolean);const c=clone(S.config)||{};
-    Object.assign(c,{paciente:g("paciente"),nutricionista:g("nutricionista"),inicio:g("inicio")||today(),duracaoDias:+g("duracaoDias")||90,semMenstruacao:fd.has("semMenstruacao"),metas:{passos:+g("m_passos")||8000,agua:+g("m_agua")||8,sono:+g("m_sono")||7.5,atividade:+g("m_atividade")||30},habitosExtra:lines("habitosExtra"),
+    Object.assign(c,{paciente:g("paciente"),nutricionista:g("nutricionista"),inicio:g("inicio")||today(),duracaoDias:+g("duracaoDias")||90,semMenstruacao:fd.has("semMenstruacao"),metas:{passos:+g("m_passos")||8000,aguaUnid:g("m_agua_unid")==="litros"?"litros":"copos",aguaL:(g("m_agua_unid")==="litros"?+g("m_agua"):+g("m_agua")*COPO)||2,sono:+g("m_sono")||7.5,atividade:+g("m_atividade")||30},habitosExtra:lines("habitosExtra"),
       plano:{objetivos:lines("objetivos"),fases:lines("fases").map(l=>{const [t,f,a]=l.split("|").map(s=>(s||"").trim());return {titulo:t,foco:f||"",acoes:(a||"").split(";").map(s=>s.trim()).filter(Boolean)}}),
         suplementacao:lines("sup").map(l=>{const [n,d,q]=l.split("|").map(s=>(s||"").trim());return {nome:n,dose:d||"",quando:q||""}}),notas:g("notas")}});
     saveCfg(c);closeModal();toast("Plano guardado");return}
