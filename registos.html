@@ -233,6 +233,14 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
   #print-root .nw{white-space:nowrap}
   #print-root .panel.solto{break-inside:auto;page-break-inside:auto}
 }
+@media print{
+  #print-root .pdias{column-count:2;column-gap:10px}
+  #print-root .pdia{break-inside:avoid;page-break-inside:avoid;border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin-bottom:6px;background:var(--surface)}
+  #print-root .pdia h4{font-family:var(--display);font-size:9pt;margin:0 0 3px;display:flex;justify-content:space-between}
+  #print-root .pdia h4 span{font-weight:400;color:var(--ink-2);font-size:7.5pt}
+  #print-root .pdia p{margin:1px 0;font-size:7.2pt;line-height:1.3}
+  #print-root .pdia.vazio{padding:3px 8px}
+}
 
 
 </style>
@@ -257,7 +265,7 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.03-2130";
+const VERSAO="2026.12.04-1014";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -374,7 +382,21 @@ document.addEventListener("focusout",()=>{if(pendingRender){setTimeout(()=>{if(p
 function renderTabs(){const nav=document.querySelector("nav.tabs");const t=APP.tabs();nav.hidden=!t.length;document.getElementById("tabs").innerHTML=t.map(([k,l])=>`<a href="#${k}" ${ui.tab===k?'aria-current="page"':""}>${l}</a>`).join("")}
 function route(){const h=location.hash.slice(1);const t=APP.tabs();ui.tab=t.some(x=>x[0]===h)?h:(t[0]?t[0][0]:"");render()}
 window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0)});
-function render(){renderHeader();renderTabs();const m=document.getElementById("main");const sy=window.scrollY;m.innerHTML=APP.view();window.scrollTo(0,sy)}
+/* ---------- acesso com palavra-passe (só a equipa da Juliana) ---------- */
+const ACESSO_HASH="dc5acf4a923d05e2e7c793d56b8a4a506bdc0317e180d8f836820c0592d36eaa";
+function acessoOk(){if(S.acesso===ACESSO_HASH)return true;try{return localStorage.getItem("acomp-acesso")===ACESSO_HASH}catch(e){return false}}
+async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function renderLock(erro){document.querySelector("nav.tabs").hidden=true;document.getElementById("h-prog").innerHTML="";document.getElementById("h-nome").textContent="";
+  document.getElementById("main").innerHTML=`<div class="panel welcome" style="max-width:480px;margin:20px auto"><h2>Acesso reservado</h2>
+   <p class="small" style="margin-top:6px">Esta app é exclusiva para quem é acompanhado pela equipa da Juliana Monteiro. Escreve a palavra-passe que recebeste.</p>
+   <form data-form="acesso" class="stack" style="margin-top:14px"><label class="field"><span>Palavra-passe</span><input type="password" name="pp" required autocomplete="current-password" autocapitalize="characters"></label>
+   ${erro?'<p class="hint alerta" role="alert">Palavra-passe errada. Não podes aceder à app sem a palavra-passe correta.</p>':""}
+   <button class="btn pri">Entrar</button></form></div>`}
+document.addEventListener("submit",async e=>{if(e.target.dataset.form!=="acesso")return;e.preventDefault();e.stopImmediatePropagation();
+  const v=(new FormData(e.target).get("pp")||"").toString().trim();let ok=false;try{ok=(await sha256(v))===ACESSO_HASH}catch(err){ok=false}
+  if(!ok){renderLock(true);return}
+  S.acesso=ACESSO_HASH;try{localStorage.setItem("acomp-acesso",ACESSO_HASH)}catch(err){}STORE.save&&STORE.save();route()},true);
+function render(){if(!acessoOk()){renderLock();return}renderHeader();renderTabs();const m=document.getElementById("main");const sy=window.scrollY;m.innerHTML=APP.view();window.scrollTo(0,sy)}
 async function boot(){
   await STORE.open();
   const st=await STORE.get();
@@ -409,11 +431,11 @@ const SINAIS=[["sangue","Sangue"],["gordura","Gordura"],["muco","Muco"]];
 const FLUXO=["Pequenas perdas","Ligeiro","Moderado","Abundante","Muito abundante"];
 const CORM=["Rosa","Vermelho vivo","Vermelho escuro","Castanho"];
 const EMOC=["Calma","Feliz","Motivada","Grata","Ansiosa","Triste","Irritada","Cansada","Sobrecarregada","Sozinha"];
-const REL=[["familiar","Familiar"],["romantica","Romântica"],["parental","Parental"],["amizades","Amizades"],["pessoal","Comigo própria"]];
+const REL=[["familiar","Familiar"],["romantica","Romântica"],["parental","Parental"],["amizades","Amizades"],["pessoal","Comigo"]];
 const RELLBL=["","Muito mal","Mal","Neutro","Bem","Muito bem"];
 const TURNO=["Manhã","Tarde","Noite","Folga","Sem turnos"];
 const MODAL=["Escritório","Teletrabalho","Híbrido","Não trabalhei"];
-const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:90,semMenstruacao:false,metas:{passos:8000,aguaL:2,aguaUnid:"copos",sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
+const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:90,sexo:"F",semMenstruacao:false,metas:{passos:8000,aguaL:2,aguaUnid:"copos",sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
 const TABS=[["geral","Visão geral"],["diario","Diário"],["checklist","Checklist do dia"],["mental","Saúde mental"],["plano","O meu plano"],["definicoes","Definições"]];
 
 const S={config:null,dias:{}};
@@ -438,7 +460,13 @@ function sequencia(){const c=cfg(),fim=addD(c.inicio,c.duracaoDias-1),hj=today()
   for(let k=addD(fim,1);k<=hj;k=addD(k,1)){if(dayHas(S.dias[k])){if(!ini)ini=k;ult=k;falhas=0}else if(k!==hj){falhas++;if(falhas>=3){ini=null;ult=null}}}
   return {dias:ini?diffD(ini,ult)+1:0,falhas,ini}}
 function nMeses(){return Math.max(1,Math.round(cfg().duracaoDias/30))}
-function temMenstruacao(){return !cfg().semMenstruacao}
+function temMenstruacao(){return cfg().sexo!=="M"&&!cfg().semMenstruacao}
+/* linguagem no feminino ou no masculino, conforme o que a pessoa escolheu no início */
+function F(f,m){return cfg().sexo==="M"?m:f}
+const EMOC_M={Motivada:"Motivado",Grata:"Grato",Ansiosa:"Ansioso",Irritada:"Irritado",Cansada:"Cansado",Sobrecarregada:"Sobrecarregado",Sozinha:"Sozinho"};
+function emoLbl(e){return cfg().sexo==="M"&&EMOC_M[e]||e}
+function sexoCampo(v){return `<div class="field"><span>Sexo</span><div class="row"><label class="row small"><input type="radio" name="sexo" value="F" ${v!=="M"?"checked":""}> Mulher</label><label class="row small"><input type="radio" name="sexo" value="M" ${v==="M"?"checked":""}> Homem</label></div></div>`}
+const AVISO_METAS='<p class="hint" style="margin-top:10px">Aviso: a adaptar conforme indicação da nutricionista.</p>';
 function saveCfg(c){S.config=c;STORE.save();render()}
 function blankDay(k){return {data:k,motivacao:null,refeicoes:[],sintomas:[],fezes:[],menstruacao:{},habitos:{extra:{}},mental:{}}}
 function getDay(k){const d=clone(S.dias[k])||blankDay(k);d.refeicoes=d.refeicoes||[];d.sintomas=d.sintomas||[];d.fezes=d.fezes||[];d.menstruacao=d.menstruacao||{};d.habitos=d.habitos||{};d.habitos.extra=d.habitos.extra||{};d.mental=d.mental||{};return d}
@@ -465,13 +493,14 @@ function renderHeader(){
 
 /* ---------- boas-vindas (primeira vez) ---------- */
 function vBoasVindas(){
-  return `<div class="panel welcome"><h2>Bem-vinda!</h2>
+  return `<div class="panel welcome"><h2>Olá!</h2>
    <p class="small" style="margin-top:6px">Esta app guarda os teus registos só neste telemóvel e funciona sem internet. Antes de começar, diz-nos o teu nome e quando começou o acompanhamento.</p>
    <form data-form="inicio" class="stack" style="margin-top:14px">
     <label class="field"><span>O teu nome</span><input type="text" name="paciente" required autocomplete="given-name"></label>
     <label class="field"><span>Data da primeira consulta</span><input type="date" name="inicio" value="${today()}" required></label>
     <label class="field"><span>Nutricionista</span><input type="text" name="nutricionista" value="Juliana Monteiro"></label>
-    <label class="row small"><input type="checkbox" name="semMenstruacao"> Não tenho menstruação (por exemplo, sou homem ou estou na menopausa)</label>
+    ${sexoCampo("F")}
+    <label class="row small" id="sem-menstr"><input type="checkbox" name="semMenstruacao"> Não tenho menstruação (por exemplo, na menopausa)</label>
     <button class="btn pri">Começar</button>
    </form>
    <p class="note" style="margin-top:12px">Já usavas a app noutro telemóvel? <label style="text-decoration:underline;cursor:pointer">Restaura a tua cópia de segurança<input type="file" id="restaurar" accept="application/json,.json" hidden></label>.</p></div>`;
@@ -503,7 +532,7 @@ function rangeKeys(){
   const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}
   return ks;
 }
-function dayHas(d){if(!d)return false;const h=d.habitos||{};return (d.refeicoes||[]).length||(d.sintomas||[]).length||(d.fezes||[]).length||d.motivacao!=null||h.passos!=null||h.sonoHoras!=null||(d.mental||{}).humor!=null||d.semSintomas||d.semFezes}
+function dayHas(d){if(!d)return false;const h=d.habitos||{};return (d.refeicoes||[]).length||(d.sintomas||[]).length||(d.fezes||[]).length||d.motivacao!=null||h.passos!=null||h.sonoHoras!=null||(d.mental||{}).humor!=null||d.semSintomas||d.semFezes||!!d.futuro}
 function sload(d){return d?(d.sintomas||[]).reduce((s,x)=>s+(+x.intensidade||0),0):0}
 function foraN(d){if(!d)return 0;const m=(d.refeicoes||[]).filter(x=>x.foraPlano).length;const h=d.habitos||{};return Math.max(m,h.foraPlano?(+h.foraPlanoN||1):0)}
 function stats(ks){
@@ -640,8 +669,8 @@ function blocos(ks){
   const best=st.motD.slice().sort((a,b)=>b.motivacao-a.motivacao)[0],worst=st.motD.slice().sort((a,b)=>a.motivacao-b.motivacao)[0];
   B.motivacao=`<div class="panel"><div class="ph"><h3>Motivação por dia</h3><span class="note">escala 1-10</span></div>${st.motN?chartDaily(ks,motV,{max:10,ticks:[0,5,10],name:"Motivação",color:"var(--green)"}):'<div class="empty">Sem motivação registada neste período.</div>'}
     ${st.motN?`<div class="hrow" style="margin-top:6px"><span>Média</span><span></span><b class="num">${nf(st.mot)} / 10</b></div>
-    ${best?`<div class="hrow"><span>Dia mais motivada</span><span class="small muted">${esc(fdate(best.data,true))}</span><b class="num">${best.motivacao}</b></div>`:""}
-    ${worst&&st.motN>1?`<div class="hrow"><span>Dia menos motivada</span><span class="small muted">${esc(fdate(worst.data,true))}</span><b class="num">${worst.motivacao}</b></div>`:""}`:""}</div>`;
+    ${best?`<div class="hrow"><span>Dia ${F("mais motivada","mais motivado")}</span><span class="small muted">${esc(fdate(best.data,true))}</span><b class="num">${best.motivacao}</b></div>`:""}
+    ${worst&&st.motN>1?`<div class="hrow"><span>Dia ${F("menos motivada","menos motivado")}</span><span class="small muted">${esc(fdate(worst.data,true))}</span><b class="num">${worst.motivacao}</b></div>`:""}`:""}</div>`;
   B.carga=`<div class="panel"><div class="ph"><h3>Carga de sintomas por dia</h3><span class="note">soma das intensidades (1-5)</span></div>${chartDaily(ks,sV,{bar:true,name:"Carga de sintomas",color:"var(--orange)"})}</div>`;
   const pt=patterns(ks);
   B.padroes=`<div class="panel"><div class="ph"><h3>Padrões identificados</h3><span class="note">a partir dos registos</span></div>${pt.length?pt.map(p=>`<div class="insight ${p.w?"w":""}"><i></i><div><b>${esc(p.t)}</b><p class="small muted">${esc(p.x)}</p></div></div>`).join(""):'<div class="empty">Ainda não há registos suficientes para identificar padrões neste período.</div>'}
@@ -655,7 +684,7 @@ function blocos(ks){
     <div class="hrow"><span>Forma mais frequente</span><span></span><b>${formas[0]?esc(formas[0][0]):"-"}</b></div>
     <div class="hrow"><span>Evacuação incompleta / com esforço</span><span></span><b class="num">${st.FZ.filter(f=>f.incompleta).length} / ${st.FZ.filter(f=>f.esforco).length}</b></div>
     <div class="hrow"><span>Sinais registados</span><span></span><b>${al.length?al.map(a=>esc(a[0])+" "+a[1]+"×").join(" · "):"nenhum"}</b></div>
-    ${al.length?'<p class="hint alerta" style="margin-top:10px">Há sinais a que vale a pena estar atenta. Fala sobre isto com a tua nutricionista, ou com o teu médico se se repetir.</p>':""}`:""}
+    ${al.length?'<p class="hint alerta" style="margin-top:10px">Há sinais a que vale a pena estar ${F("atenta","atento")}. Fala sobre isto com a tua nutricionista, ou com o teu médico se se repetir.</p>':""}`:""}
     <p class="note" style="margin-top:10px">Frequência ideal: de 1 vez por dia a 1 vez a cada 2 dias.</p></div>`;
   B.habitos=`<div class="panel"><div class="ph"><h3>Hábitos</h3><span class="note">média · dias com a meta cumprida</span></div>
     ${st.hab.map(x=>{const p=x.t?x.ok/x.t:0;return `<div class="hrow"><span>${esc(x.n)}${x.bool?"":`<br><span class="small muted num">média ${nf(x.v,x.d)} · meta ${nf(x.meta)}</span>`}</span><div class="meter" title="${Math.round(p*100)}%"><i style="width:${p*100}%"></i></div><span class="num small"><b>${x.ok}</b>/${x.t} dias</span></div>`}).join("")}
@@ -677,7 +706,7 @@ function blocos(ks){
     <div class="hrow"><span>Stress médio</span><span class="small muted">1-10</span><b class="num">${nf(ms.stress)}</b></div>
     <div class="hrow"><span>Satisfação laboral</span><span class="small muted">1-5</span><b class="num">${nf(ms.laboral)}</b></div>
     ${ms.rel.map(([l,v])=>`<div class="hrow"><span>Relação: ${esc(l)}</span><span class="small muted">1-5</span><b class="num">${nf(v)}</b></div>`).join("")}
-    ${ms.emocoes.length?`<div class="row" style="margin-top:10px">${ms.emocoes.slice(0,8).map(([n,c])=>`<span class="chip">${esc(n)} <b class="num">${c}</b></span>`).join("")}</div>`:""}`:'<div class="empty">Sem check-ins emocionais neste período.</div>'}</div>`;
+    ${ms.emocoes.length?`<div class="row" style="margin-top:10px">${ms.emocoes.slice(0,8).map(([n,c])=>`<span class="chip">${esc(emoLbl(n))} <b class="num">${c}</b></span>`).join("")}</div>`:""}`:'<div class="empty">Sem check-ins emocionais neste período.</div>'}</div>`;
   const D=ks.map(k=>S.dias[k]).filter(Boolean);
   const tS=repetidos(st.SI.map(s=>s.nota).concat(st.SI.filter(s=>!SINT.includes(s.tipo)).map(s=>s.tipo))),tF=repetidos(st.FZ.map(f=>f.nota)),
         tR=repetidos(st.R.map(r=>r.descricao),10),tD=repetidos(D.map(d=>(d.mental||{}).nota));
@@ -710,7 +739,8 @@ function vDiario(){
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start">
   <div class="stack">
    <div class="panel"><div class="ph"><h3>Motivação do dia</h3><b class="num" style="font-family:var(--display);font-size:1.4rem">${mv==null?"-":mv}<span class="muted small"> / 10</span></b></div>
-    <input type="range" min="1" max="10" step="1" value="${mv==null?5:mv}" id="motivacao" aria-label="Motivação de 1 a 10"><div class="row small muted" style="justify-content:space-between"><span>1 · sem vontade</span><span>10 · muito motivada</span></div></div>
+    <input type="range" min="1" max="10" step="1" value="${mv==null?5:mv}" id="motivacao" aria-label="Motivação de 1 a 10"><div class="row small muted" style="justify-content:space-between"><span>1 · sem vontade</span><span>10 · muito ${F("motivada","motivado")}</span></div>
+    <label class="field" style="margin-top:12px"><span>Para o meu eu do futuro</span><textarea data-bind="futuro" placeholder="Pensamentos, preocupações e expectativas para o teu eu do futuro neste processo">${esc(d.futuro||"")}</textarea></label></div>
    <div class="panel"><div class="ph"><h3>Registos do dia</h3><div class="row"><button class="btn pri sm" data-act="novo" data-val="ref">+ Refeição</button><button class="btn sm" data-act="novo" data-val="sin">+ Sintoma</button><button class="btn sm" data-act="novo" data-val="fez">+ Fezes</button></div></div>
     ${items.length?`<div class="timeline">${items.map(({k,x})=>tlItem(k,x)).join("")}</div>`:'<div class="empty">Ainda não há registos neste dia. Começa por adicionar uma refeição.</div>'}
     <div class="row" style="margin-top:12px">
@@ -826,7 +856,7 @@ function vPlano(){
     <div class="hrow"><span>Passos</span><span></span><b class="num">${nf(c.metas.passos)}</b></div>
     <div class="hrow"><span>Água</span><span></span><b class="num">${esc(aguaTxt(c.metas.aguaL))}</b></div>
     <div class="hrow"><span>Sono</span><span></span><b class="num">${nf(c.metas.sono)} h</b></div>
-    <div class="hrow"><span>Atividade física</span><span></span><b class="num">${nf(c.metas.atividade)} min</b></div></div>
+    <div class="hrow"><span>Atividade física</span><span></span><b class="num">${nf(c.metas.atividade)} min</b></div>${AVISO_METAS}</div>
    <div class="panel"><h3>Suplementação</h3>${sup.length?sup.map(s=>`<div class="hrow"><span><b>${esc(s.nome)}</b><br><span class="small muted">${esc(s.quando)}</span></span><span></span><span class="num">${esc(s.dose)}</span></div>`).join(""):'<p class="note">Sem suplementação registada.</p>'}</div>
   </div>
   ${p.notas?`<div class="panel"><h3>Notas da consulta</h3><p class="pre">${esc(p.notas)}</p></div>`:""}
@@ -836,8 +866,9 @@ function planoForm(){const c=cfg(),p=c.plano;
   openModal(`<form class="sheet" data-form="plano"><div class="ph"><h2>Plano e metas</h2><button type="button" class="iconbtn" data-act="fechar" aria-label="Fechar">×</button></div>
   <div class="fgrid"><label class="field"><span>O teu nome</span><input type="text" name="paciente" value="${esc(c.paciente)}"></label><label class="field"><span>Nutricionista</span><input type="text" name="nutricionista" value="${esc(c.nutricionista)}"></label>
   <label class="field"><span>Início do programa</span><input type="date" name="inicio" value="${esc(c.inicio)}"></label><label class="field"><span>Duração (dias)</span><input type="number" name="duracaoDias" value="${esc(c.duracaoDias)}"></label></div>
-  <label class="row small"><input type="checkbox" name="semMenstruacao" ${c.semMenstruacao?"checked":""}> Não tenho menstruação (esconde o registo menstrual)</label>
-  <div class="fgrid"><label class="field"><span>Meta de passos</span><input type="number" name="m_passos" value="${esc(c.metas.passos)}"></label><label class="field"><span>Meta de água</span><span class="row" style="flex-wrap:nowrap"><input type="number" inputmode="decimal" step="any" min="0" name="m_agua" value="${esc(aguaVer(c.metas.aguaL))}" style="min-width:0"><select name="m_agua_unid"><option value="copos" ${aguaUnid()==="copos"?"selected":""}>copos</option><option value="litros" ${aguaUnid()==="litros"?"selected":""}>litros</option></select></span></label><label class="field"><span>Meta de sono (h)</span><input type="number" step="0.5" name="m_sono" value="${esc(c.metas.sono)}"></label><label class="field"><span>Meta de atividade (min)</span><input type="number" name="m_atividade" value="${esc(c.metas.atividade)}"></label></div>
+  ${sexoCampo(c.sexo)}
+  <label class="row small" id="sem-menstr" ${c.sexo==="M"?"hidden":""}><input type="checkbox" name="semMenstruacao" ${c.semMenstruacao?"checked":""}> Não tenho menstruação (esconde o registo menstrual)</label>
+  <div class="fgrid"><label class="field"><span>Meta de passos</span><input type="number" name="m_passos" value="${esc(c.metas.passos)}"></label><label class="field"><span>Meta de água</span><span class="row" style="flex-wrap:nowrap"><input type="number" inputmode="decimal" step="any" min="0" name="m_agua" value="${esc(aguaVer(c.metas.aguaL))}" style="min-width:0"><select name="m_agua_unid"><option value="copos" ${aguaUnid()==="copos"?"selected":""}>copos</option><option value="litros" ${aguaUnid()==="litros"?"selected":""}>litros</option></select></span></label><label class="field"><span>Meta de sono (h)</span><input type="number" step="0.5" name="m_sono" value="${esc(c.metas.sono)}"></label><label class="field"><span>Meta de atividade (min)</span><input type="number" name="m_atividade" value="${esc(c.metas.atividade)}"></label></div>${AVISO_METAS}
   <label class="field"><span>Hábitos extra no checklist (um por linha)</span><textarea name="habitosExtra">${esc((c.habitosExtra||[]).join("\n"))}</textarea></label>
   <label class="field"><span>Objetivos (um por linha)</span><textarea name="objetivos">${esc((p.objetivos||[]).join("\n"))}</textarea></label>
   <label class="field"><span>Fases: título | foco | ação 1; ação 2 (uma fase por linha)</span><textarea name="fases" style="min-height:110px">${esc((p.fases||[]).map(f=>[f.titulo,f.foco,(f.acoes||[]).join("; ")].join(" | ")).join("\n"))}</textarea></label>
@@ -856,7 +887,7 @@ function vMental(){
   <div class="stack">
    <div class="panel"><h3>Estado emocional</h3>
     <div class="check" style="grid-template-columns:minmax(0,1fr) auto"><span>Humor geral</span>${scale("mental.humor",m.humor,1,5,RELLBL)}</div>
-    <div class="field" style="margin-top:10px"><span>Como te sentiste (podes escolher várias)</span><div class="row">${EMOC.map(e=>`<button class="chip" data-act="emoc" data-val="${e}" aria-pressed="${(m.emocoes||[]).includes(e)}">${e}</button>`).join("")}</div></div>
+    <div class="field" style="margin-top:10px"><span>Como te sentiste (podes escolher várias)</span><div class="row">${EMOC.map(e=>`<button class="chip" data-act="emoc" data-val="${e}" aria-pressed="${(m.emocoes||[]).includes(e)}">${emoLbl(e)}</button>`).join("")}</div></div>
     <div class="field" style="margin-top:12px"><span>Nível de stress: <b class="num">${m.stress??"-"}</b> / 10</span><input type="range" min="1" max="10" value="${m.stress??5}" id="stress" aria-label="Stress de 1 a 10"></div></div>
    <div class="panel"><h3>Como estão as tuas relações?</h3><p class="note" style="margin:-6px 0 8px">1 muito mal · 3 neutro · 5 muito bem</p>
     ${REL.map(([k,l])=>`<div class="check" style="grid-template-columns:minmax(0,1fr) auto"><span>${l}<br><span class="small muted">${m[k]?RELLBL[m[k]]:"sem registo"}</span></span>${scale("mental."+k,m[k],1,5,RELLBL)}</div>`).join("")}</div>
@@ -872,7 +903,7 @@ function vMental(){
    ${rows.map(([l,k,max,inv])=>`<tr><th style="font-weight:700;color:var(--ink-2);text-align:left;padding-right:6px;white-space:nowrap">${l}</th>${last.map(dk=>{const v=((S.dias[dk]||{}).mental||{})[k];return `<td style="width:28px;height:26px;text-align:center;border-radius:5px;font-weight:700;${heatColor(v,max,inv)}" data-tip="${esc(fdate(dk,true)+"\n"+l+": "+(v==null?"sem registo":v+"/"+max))}">${v??""}</td>`}).join("")}</tr>`).join("")}
    </tbody></table></div>
    <p class="note" style="margin-top:8px">No stress, mais escuro significa menos stress.</p>
-   ${(()=>{const em={};last.forEach(k=>((((S.dias[k]||{}).mental||{}).emocoes)||[]).forEach(e=>em[e]=(em[e]||0)+1));const e=Object.entries(em).sort((a,b)=>b[1]-a[1]);return e.length?`<h3 style="margin:16px 0 8px">Emoções mais frequentes</h3><div class="row">${e.map(([n,c])=>`<span class="chip">${esc(n)} <b class="num">${c}</b></span>`).join("")}</div>`:""})()}
+   ${(()=>{const em={};last.forEach(k=>((((S.dias[k]||{}).mental||{}).emocoes)||[]).forEach(e=>em[e]=(em[e]||0)+1));const e=Object.entries(em).sort((a,b)=>b[1]-a[1]);return e.length?`<h3 style="margin:16px 0 8px">Emoções mais frequentes</h3><div class="row">${e.map(([n,c])=>`<span class="chip">${esc(emoLbl(n))} <b class="num">${c}</b></span>`).join("")}</div>`:""})()}
   </div></div>`;
 }
 
@@ -889,9 +920,9 @@ function vDefinicoes(){
 }
 
 /* ---------- resumo em PDF ---------- */
-const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["diario","Registos dia a dia (última página)"]];
+const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["destaques","Destaques positivos e negativos (último mês e desde o início)"],["diario","Todos os registos dos últimos 30 dias"]];
 const PDF_PERS=[["7","Últimos 7 dias"],["14","Últimos 14 dias"],["30","Últimos 30 dias"],["inicio","Desde o início do acompanhamento"],["custom","Datas à escolha"]];
-const PDF={secs:PDF_SECS.map(s=>s[0]).filter(s=>s!=="diario"),pers:["7","14","30","inicio"],de:"",ate:""};
+const PDF={secs:PDF_SECS.map(s=>s[0]),pers:["7","14","30","inicio"],de:"",ate:""};
 function keysPer(p){const c=cfg();let de,ate=today();
   if(p==="custom"){de=PDF.de||c.inicio;ate=PDF.ate||today()}else if(p==="inicio")de=c.inicio;else de=addD(ate,-(+p-1));
   if(de>ate)[de,ate]=[ate,de];const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}return ks}
@@ -906,16 +937,46 @@ function painelPdf(){
    <div class="stack" style="gap:6px">${secs.map(([k,l])=>`<label class="row small"><input type="checkbox" name="pdfsec" value="${k}" ${PDF.secs.includes(k)?"checked":""}> ${l}</label>`).join("")}</div>
    <div class="row" style="margin-top:14px"><button class="btn acc" data-act="pdf">Criar PDF</button></div></div>`;
 }
+function destaques(ks){
+  const st=stats(ks),pos=[],neg=[],pc=x=>Math.round(x*100)+"%";
+  if(st.reg.length/ks.length>=.8)pos.push(`Registou ${st.reg.length} de ${ks.length} dias (${pc(st.reg.length/ks.length)}).`);
+  else if(st.reg.length/ks.length<.5)neg.push(`Só registou ${st.reg.length} de ${ks.length} dias (${pc(st.reg.length/ks.length)}).`);
+  if(st.delta!=null){if(st.delta<=-.15)pos.push(`A intensidade dos sintomas baixou ${pc(-st.delta)} entre o início e o fim do período.`);else if(st.delta>=.15)neg.push(`A intensidade dos sintomas subiu ${pc(st.delta)} entre o início e o fim do período.`)}
+  const semS=st.reg.filter(k=>!(S.dias[k].sintomas||[]).length).length;if(st.reg.length>=5&&semS/st.reg.length>=.3)pos.push(`${semS} dias registados sem sintomas.`);
+  const rk=rankSintomas(st.SI);if(rk[0])neg.push(`Sintoma mais frequente: ${rk[0].t} (${rk[0].n} vezes em ${rk[0].dias} dias, intensidade média ${nf(rk[0].int)}/5).`);
+  if(st.mot!=null){if(st.mot>=7)pos.push(`Motivação média alta: ${nf(st.mot)}/10.`);else if(st.mot<=4)neg.push(`Motivação média baixa: ${nf(st.mot)}/10.`)}
+  if(st.motDelta!=null){if(st.motDelta>=.5)pos.push(`A motivação subiu ${nf(st.motDelta)} pontos ao longo do período.`);else if(st.motDelta<=-.5)neg.push(`A motivação desceu ${nf(-st.motDelta)} pontos ao longo do período.`)}
+  if(st.FZ.length>=5){const z=st.FZ.filter(f=>f.bristol>=3&&f.bristol<=4).length/st.FZ.length;if(z>=.6)pos.push(`${pc(z)} das fezes na zona ideal (tipos 3 e 4).`);else if(z<.4)neg.push(`Só ${pc(z)} das fezes na zona ideal (tipos 3 e 4).`)}
+  const al=SINAIS.map(([k,l])=>[l,st.FZ.filter(f=>f[k]).length]).filter(x=>x[1]);if(al.length)neg.push(`Sinais nas fezes: ${al.map(a=>a[0].toLowerCase()+" "+a[1]+"×").join(", ")}.`);
+  if(st.diasSemEvac>=3)neg.push(`${st.diasSemEvac} dias sem evacuação.`);
+  st.hab.filter(h=>h.t>=5).forEach(h=>{const r=h.ok/h.t;if(r>=.7)pos.push(`${h.n}: meta cumprida em ${pc(r)} dos dias registados.`);else if(r<=.3)neg.push(`${h.n}: meta cumprida só em ${pc(r)} dos dias registados.`)});
+  if(st.reg.length>=5&&st.foraDias/st.reg.length>=.3)neg.push(`Refeições fora do plano em ${st.foraDias} dias.`);
+  const ms=statsMental(ks);if(ms.stress!=null&&ms.stress>=7)neg.push(`Stress médio elevado: ${nf(ms.stress)}/10.`);if(ms.humor!=null&&ms.humor>=4)pos.push(`Humor médio bom: ${nf(ms.humor)}/5.`);
+  const comS=st.reg.map(k=>[k,sload(S.dias[k])]);if(comS.length>=3){const b=comS.slice().sort((a,c)=>a[1]-c[1])[0],w=comS.slice().sort((a,c)=>c[1]-a[1])[0];if(w[1]>0)neg.push(`Dia mais difícil: ${fdate(w[0],true)} (carga de sintomas ${w[1]}).`)}
+  patterns(ks).filter(p=>p.w).forEach(p=>neg.push(p.x));
+  return {pos,neg};
+}
+function destaquesPdf(){
+  const c=cfg(),mes=keysPer("30"),ini=keysPer("inicio");
+  const bloco=(t,ks)=>{const d=destaques(ks);return `<div class="panel"><div class="ph"><h3>${t}</h3><span class="note">${esc(fdate(ks[0]))} a ${esc(fdate(ks[ks.length-1]))}</span></div>
+    <p class="label" style="color:var(--green);margin:4px 0">Positivos</p>${d.pos.length?d.pos.map(x=>`<div class="hrow"><span>✓ ${esc(x)}</span></div>`).join(""):'<p class="note">Sem destaques positivos neste período.</p>'}
+    <p class="label" style="color:#D9483B;margin:8px 0 4px">A melhorar</p>${d.neg.length?d.neg.map(x=>`<div class="hrow"><span>! ${esc(x)}</span></div>`).join(""):'<p class="note">Sem destaques negativos neste período.</p>'}</div>`};
+  return bloco("Último mês",mes)+bloco("Desde o início do acompanhamento",ini);
+}
 function diarioPdf(ks){
-  const linhas=ks.filter(k=>dayHas(S.dias[k])).map(k=>{const d=S.dias[k],s=d.sintomas||[],f=d.fezes||[],m=d.mental||{};
-    return `<tr><td class="nw">${esc(fdate(k,true))}</td><td class="num">${d.motivacao??"-"}</td>
-     <td>${s.length?s.map(x=>esc(x.tipo)+" "+(x.intensidade||"")+((x.local||[]).length?" ("+esc(x.local.join(", "))+")":"")).join("; "):(d.semSintomas?"sem sintomas":"-")}</td>
-     <td>${f.length?f.map(x=>"tipo "+x.bristol+(x.cor?", "+esc(x.cor):"")+(SINAIS.some(([q])=>x[q])?", "+SINAIS.filter(([q])=>x[q]).map(z=>z[1].toLowerCase()).join("/"):"")).join("; "):(d.semFezes?"sem evacuação":"-")}</td>
-     <td class="num">${(d.refeicoes||[]).length}${foraN(d)?" ("+foraN(d)+" fora)":""}</td>
-     ${temMenstruacao()?`<td>${d.menstruacao&&d.menstruacao.dia?esc(d.menstruacao.fluxo||"sim"):""}</td>`:""}
-     <td>${esc([m.nota,...s.map(x=>x.nota),...f.map(x=>x.nota)].filter(Boolean).join(" · "))}</td></tr>`}).join("");
-  return `<div class="panel solto"><div class="ph"><h3>Registos dia a dia</h3><span class="note">${esc(fdate(ks[0]))} a ${esc(fdate(ks[ks.length-1]))}</span></div>
-   ${linhas?`<table class="ptab"><thead><tr><th>Dia</th><th>Motiv.</th><th>Sintomas (intensidade)</th><th>Fezes</th><th>Refeições</th>${temMenstruacao()?"<th>Menstr.</th>":""}<th>Notas</th></tr></thead><tbody>${linhas}</tbody></table>`:'<div class="empty">Sem registos.</div>'}</div>`;
+  const L=(r,v)=>v?`<p><b>${r}:</b> ${v}</p>`:"";
+  const dias=ks.slice().reverse().map(k=>{const d=S.dias[k];if(!dayHas(d))return `<div class="pdia vazio"><h4>${esc(fdate(k,true))}</h4><p class="muted">Sem registos.</p></div>`;
+    const h=d.habitos||{},m=d.mental||{},me=d.menstruacao||{};const ord=a=>(a||[]).slice().sort((x,y)=>(x.hora||"").localeCompare(y.hora||""));
+    const ref=ord(d.refeicoes).map(r=>`${esc(r.hora||"")} ${esc(r.tipo||"")}: ${esc(r.descricao||"")}${r.local?" ("+esc(r.local)+")":""}${r.fome!=null?" · fome "+r.fome:""}${r.saciedade!=null?" · saciedade "+r.saciedade:""}${r.foraPlano?" · <b>fora do plano</b>":""}`).join("<br>");
+    const sin=ord(d.sintomas).map(x=>`${esc(x.hora||"")} ${esc(x.tipo)} ${x.intensidade||""}/5${(x.local||[]).length?" · "+esc(x.local.join(", ")):""}${x.localTxt?" · "+esc(x.localTxt):""}${x.nota?" · “"+esc(x.nota)+"”":""}`).join("<br>")||(d.semSintomas?"sem sintomas":"");
+    const fez=ord(d.fezes).map(x=>`${esc(x.hora||"")} tipo ${x.bristol}${[x.forma,x.cor,x.cheiro].filter(Boolean).map(v=>" · "+esc(v)).join("")}${SINAIS.filter(([q])=>x[q]).map(z=>" · <b>"+z[1].toLowerCase()+"</b>").join("")}${x.incompleta?" · incompleta":""}${x.esforco?" · com esforço":""}${x.nota?" · “"+esc(x.nota)+"”":""}`).join("<br>")||(d.semFezes?"sem evacuação":"");
+    const hab=[h.passos!=null&&nf(h.passos,0)+" passos",h.aguaL!=null&&"água "+aguaTxt(h.aguaL),h.atividadeMin!=null&&h.atividadeMin+" min de atividade"+(h.atividadeTipo?" ("+esc(h.atividadeTipo)+")":""),h.foraPlano&&(h.foraPlanoN||1)+" fora do plano",...Object.entries(h.extra||{}).filter(e=>e[1]).map(e=>esc(e[0]))].filter(Boolean).join(" · ");
+    const sono=[h.sonoHoras!=null&&nf(h.sonoHoras)+" h",h.sonoQualidade!=null&&"qualidade "+h.sonoQualidade+"/5",h.despertares!=null&&h.despertares+" despertares"].filter(Boolean).join(" · ");
+    const men=temMenstruacao()&&me.dia?[me.fluxo,me.cor,me.dor!=null&&"dor "+me.dor+"/10"].filter(Boolean).map(esc).join(" · ")||"sim":"";
+    const ment=[m.humor!=null&&"humor "+m.humor+"/5",m.stress!=null&&"stress "+m.stress+"/10",m.laboral!=null&&"laboral "+m.laboral+"/5",...REL.filter(([q])=>m[q]!=null).map(([q,l])=>l.toLowerCase()+" "+m[q]+"/5"),(m.emocoes||[]).length&&(m.emocoes.map(emoLbl).join(", ")),m.turno,m.modalidade,m.ferias&&"férias"].filter(Boolean).map(esc).join(" · ");
+    return `<div class="pdia"><h4>${esc(fdate(k,true))}${d.motivacao!=null?` <span>motivação ${d.motivacao}/10</span>`:""}</h4>
+      ${L("Refeições",ref)}${L("Sintomas",sin)}${L("Fezes",fez)}${L("Hábitos",hab)}${L("Sono",sono)}${L("Menstruação",men)}${L("Saúde mental",ment)}${L("Notas do dia",esc(m.nota||""))}${L("Para o eu do futuro",d.futuro?"“"+esc(d.futuro)+"”":"")}</div>`}).join("");
+  return `<div class="pdias">${dias}</div>`;
 }
 function gerarPdf(){
   const pers=PDF_PERS.map(p=>p[0]).filter(p=>PDF.pers.includes(p)),secs=PDF.secs.filter(s=>s!=="menstruacao"||temMenstruacao());
@@ -925,9 +986,10 @@ function gerarPdf(){
   const cab=(t,ks)=>`<div class="pcab"><img src="${document.querySelector(".logo").src}" alt=""><div><h2>${esc(t)}</h2><p>${esc(c.paciente||"")} · ${esc(fdate(ks[0],true))} a ${esc(fdate(ks[ks.length-1],true))} (${ks.length} dias)</p></div><span>Gerado a ${esc(fdate(today()))}</span></div>`;
   let h="",maior=null;
   pers.forEach(p=>{const ks=keysPer(p),B=blocos(ks);if(!maior||ks.length>maior.length)maior=ks;
-    const vis=secs.filter(s=>s!=="diario"&&B[s]);if(!vis.length)return;
+    const vis=secs.filter(s=>s!=="diario"&&s!=="destaques"&&B[s]);if(!vis.length)return;
     h+=`<section class="pg">${cab(nome[p],ks)}${vis.includes("kpis")?B.kpis:""}<div class="pgrid">${vis.filter(s=>s!=="kpis").map(s=>B[s]).join("")}</div></section>`});
-  if(secs.includes("diario"))h+=`<section class="pg">${cab("Registos dia a dia",maior)}${diarioPdf(maior)}</section>`;
+  if(secs.includes("destaques"))h+=`<section class="pg">${cab("Destaques",keysPer("inicio"))}${destaquesPdf()}</section>`;
+  if(secs.includes("diario")){const k30=keysPer("30");h+=`<section class="pg">${cab("Todos os registos dos últimos 30 dias",k30)}${diarioPdf(k30)}</section>`}
   let root=document.getElementById("print-root");if(!root){root=document.createElement("div");root.id="print-root";document.body.appendChild(root)}
   root.innerHTML=h;
   const tema=document.documentElement.dataset.theme;document.documentElement.dataset.theme="light";
@@ -970,6 +1032,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",async e=>{
   const t=e.target;
+  if(t.name==="sexo"){const x=document.getElementById("sem-menstr");if(x)x.hidden=t.value==="M";return}
   if(t.id==="sin-tipo"){const o=document.getElementById("sin-outro");o.hidden=t.value!=="__outro";if(!o.hidden)o.querySelector("input").focus();return}
   if(t.name==="pdfsec"||t.name==="pdfper"){const k=t.name==="pdfsec"?"secs":"pers";const set=new Set(PDF[k]);t.checked?set.add(t.value):set.delete(t.value);PDF[k]=[...set];if(t.value==="custom")render();return}
   if(t.id==="pdf-de"){PDF.de=t.value;return}
@@ -985,7 +1048,7 @@ document.addEventListener("change",async e=>{
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();const f=e.target,k=f.dataset.form,fd=new FormData(f);const g=n=>(fd.get(n)||"").toString().trim();
-  if(k==="inicio"){saveCfg(Object.assign(clone(DEFCFG),{paciente:g("paciente"),inicio:g("inicio")||today(),nutricionista:g("nutricionista"),semMenstruacao:fd.has("semMenstruacao")}));location.hash="diario";return}
+  if(k==="inicio"){saveCfg(Object.assign(clone(DEFCFG),{paciente:g("paciente"),inicio:g("inicio")||today(),nutricionista:g("nutricionista"),sexo:g("sexo")==="M"?"M":"F",semMenstruacao:g("sexo")!=="M"&&fd.has("semMenstruacao")}));location.hash="diario";return}
   if(k==="entry"){const kind=f.dataset.k;const id=f.dataset.id||uid();let x={id,hora:g("hora")};
     if(kind==="ref")Object.assign(x,{tipo:g("tipo"),local:g("local"),descricao:g("descricao"),fome:g("fome")?+g("fome"):null,saciedade:g("saciedade")?+g("saciedade"):null,foraPlano:fd.has("foraPlano"),foto:modalState.foto||null});
     if(kind==="sin"){let tp=g("tipo");if(tp==="__outro"){tp=g("tipoOutro")||"Outro";tp=tp.charAt(0).toUpperCase()+tp.slice(1)}
@@ -994,7 +1057,7 @@ document.addEventListener("submit",e=>{
     dayMut(d=>{const l=d[KCOL[kind]];const i=l.findIndex(y=>y.id===id);if(i>=0)l[i]=x;else l.push(x);if(kind==="sin")d.semSintomas=false;if(kind==="fez")d.semFezes=false});closeModal();
     if(ui.dia!==today())toast("Guardado em "+fdate(ui.dia));return}
   if(k==="plano"){const lines=n=>g(n).split("\n").map(s=>s.trim()).filter(Boolean);const c=clone(S.config)||{};
-    Object.assign(c,{paciente:g("paciente"),nutricionista:g("nutricionista"),inicio:g("inicio")||today(),duracaoDias:+g("duracaoDias")||90,semMenstruacao:fd.has("semMenstruacao"),metas:{passos:+g("m_passos")||8000,aguaUnid:g("m_agua_unid")==="litros"?"litros":"copos",aguaL:(g("m_agua_unid")==="litros"?+g("m_agua"):+g("m_agua")*COPO)||2,sono:+g("m_sono")||7.5,atividade:+g("m_atividade")||30},habitosExtra:lines("habitosExtra"),
+    Object.assign(c,{paciente:g("paciente"),nutricionista:g("nutricionista"),inicio:g("inicio")||today(),duracaoDias:+g("duracaoDias")||90,sexo:g("sexo")==="M"?"M":"F",semMenstruacao:g("sexo")!=="M"&&fd.has("semMenstruacao"),metas:{passos:+g("m_passos")||8000,aguaUnid:g("m_agua_unid")==="litros"?"litros":"copos",aguaL:(g("m_agua_unid")==="litros"?+g("m_agua"):+g("m_agua")*COPO)||2,sono:+g("m_sono")||7.5,atividade:+g("m_atividade")||30},habitosExtra:lines("habitosExtra"),
       plano:{objetivos:lines("objetivos"),fases:lines("fases").map(l=>{const [t,f,a]=l.split("|").map(s=>(s||"").trim());return {titulo:t,foco:f||"",acoes:(a||"").split(";").map(s=>s.trim()).filter(Boolean)}}),
         suplementacao:lines("sup").map(l=>{const [n,d,q]=l.split("|").map(s=>(s||"").trim());return {nome:n,dose:d||"",quando:q||""}}),notas:g("notas")}});
     saveCfg(c);closeModal();toast("Plano guardado");return}
