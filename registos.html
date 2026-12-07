@@ -242,6 +242,65 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
   #print-root .pdia.vazio{padding:3px 8px}
 }
 
+/* gráfico do ciclo menstrual */
+.cscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.cgrid{border-collapse:collapse;font-size:.72rem;--lw:96px}
+@media (min-width:700px){.cgrid{--lw:130px}}
+.cgrid th{position:sticky;left:0;z-index:2;background:var(--surface-2);text-align:left;font-weight:600;padding:0 6px;min-width:var(--lw);max-width:var(--lw);width:var(--lw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line);color:var(--ink-2)}
+.cgrid td{width:var(--cw);min-width:var(--cw);max-width:var(--cw);height:26px;text-align:center;vertical-align:middle;padding:0;border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.cgrid tr.hd td{height:20px;border-top:0;font-variant-numeric:tabular-nums;font-weight:600}
+.cgrid tr.hd.dc td{color:var(--ink-2)}
+.cgrid td.ov{background:var(--gold);color:#fff;border-radius:6px}
+.cgrid tr.fz td{height:8px}.cgrid tr.fz td i{display:block;height:6px;margin:0 -0.5px}
+.cgrid tr.tr td{padding:0;height:auto}.cgrid tr.tr th{padding:0;vertical-align:top}
+.cgrid tr.rb td{vertical-align:bottom;height:32px}
+.cgrid tr.sep td,.cgrid tr.sep th{border-top:2px solid var(--line)}
+.ctemp{display:block;overflow:visible}
+.ctemp text{font-size:10px;fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.ctemp .gl{stroke:var(--line);stroke-width:.6}
+.ctemp .cover{stroke:var(--primary);stroke-width:1.6}
+.ctemp .tl{fill:none;stroke:#3E8E8A;stroke-width:2.4;stroke-linejoin:round}.ctemp .tl.dash{stroke-dasharray:3 4}
+.ctemp .tpt{fill:#3E8E8A;stroke:var(--surface);stroke-width:1.5}.ctemp .tpert{fill:#9ED3D0}
+.ctemp .vazio{fill:var(--ink-2);font-size:12px}
+.bar{display:block;width:72%;margin:0 auto 2px;border-radius:3px 3px 1px 1px}
+.bar.mu{background:#3E8E8A}.bar.me{background:#C0504D}
+.gotas{color:#C0504D;font-size:.7rem;letter-spacing:-1px}
+.pk{color:var(--primary);font-family:var(--display)}
+.lhp{color:#3E8E8A;font-size:.95rem}
+.cor{color:#C0504D;font-size:.95rem}
+.mini{font-size:.68rem;font-weight:700;color:var(--ink-2)}
+.lv{display:inline-flex;flex-direction:column;gap:2px;padding:3px 4px;border-radius:5px;background:color-mix(in srgb,#3E8E8A 22%,transparent)}
+.lv i{display:block;width:12px;height:2px;border-radius:2px;background:#3E8E8A}
+tr.des .lv{background:color-mix(in srgb,var(--orange) 25%,transparent)}tr.des .lv i{background:var(--amber)}
+.chip .lv.on{background:transparent;padding:0 0 0 2px;gap:1.5px}.chip .lv.on i{background:currentColor;width:10px}
+.hc{display:flex;align-items:center;justify-content:center;width:calc(var(--cw) - 4px);height:20px;margin:0 auto;border-radius:4px;font-size:.66rem;font-weight:700;color:var(--ink)}
+tr.gr{--cc:var(--green)}tr.pl{--cc:var(--plum)}tr.or{--cc:var(--orange)}
+.bri{font-size:.66rem;font-weight:700;color:var(--brown)}
+.clegenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}.clegenda>span{display:inline-flex;align-items:center;gap:5px}.clegenda i{display:inline-block;width:12px;height:6px;border-radius:2px}
+.clegenda .lv i{width:9px;height:2px}
+.ck{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.csub{font-family:var(--display);font-size:1rem;margin:16px 0 6px}
+.tscroll{overflow-x:auto}
+.ctab{width:100%;border-collapse:collapse;font-size:.82rem}.ctab th,.ctab td{border-top:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}.ctab th{font-weight:600;color:var(--ink-2);white-space:nowrap}
+.fdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+details summary{cursor:pointer}
+@media print{
+  #print-root .cscroll{overflow:visible;border:0}
+  #print-root .cgrid{font-size:5.6pt;--lw:74px}
+  #print-root .cgrid th{padding:0 3px}
+  #print-root .cgrid td{height:9px}
+  #print-root .cgrid tr.hd td{height:9px}
+  #print-root .cgrid tr.rb td{height:11px}
+  #print-root svg.ctemp{max-height:none;width:auto}
+  #print-root .ctemp text{font-size:6.5px}
+  #print-root .bar{margin-bottom:1px}
+  #print-root .lv{padding:1px 2px;gap:1px}#print-root .lv i{width:7px;height:1.2px}
+  #print-root .hc{height:9px;font-size:5pt}
+  #print-root .ctab{font-size:7.2pt}#print-root .ctab .small{font-size:6.4pt}#print-root .clean li{margin:0;font-size:7.4pt}#print-root .ctab th,#print-root .ctab td{padding:2px 4px}
+  #print-root .ck{grid-template-columns:repeat(5,1fr)}
+  #print-root .csub{font-size:9pt;margin:6px 0 3px}
+  #print-root .clegenda{font-size:6.5pt;gap:2px 10px}
+}
 
 </style>
 </head>
@@ -265,7 +324,7 @@ ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.04-1125";
+const VERSAO="2026.12.07-1718";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -442,12 +501,12 @@ const S={config:null,dias:{}};
 const ui={tab:"geral",dia:today(),periodo:"7",de:"",ate:""};
 const APP={id:"registos",
   blank:()=>({config:null,dias:{}}),
-  tabs:()=>S.config?TABS:[],
+  tabs:()=>S.config?(temMenstruacao()?TABS.slice(0,2).concat([["ciclo","Ciclo"]],TABS.slice(2)):TABS):[],
   afterLoad(){if(S.config&&S.config.duracaoDias===120)S.config.duracaoDias=90;
     /* água: antes guardada em copos de 250 ml, agora em litros (mostra em copos ou litros) */
     const m=S.config&&S.config.metas;if(m&&m.agua!=null&&m.aguaL==null){m.aguaL=m.agua*COPO;delete m.agua}
     Object.values(S.dias||{}).forEach(d=>{const h=d.habitos;if(h&&h.agua!=null&&h.aguaL==null){h.aguaL=h.agua*COPO;delete h.agua}})},
-  view(){if(!S.config)return vBoasVindas();return ({geral:vGeral,diario:vDiario,checklist:vChecklist,plano:vPlano,mental:vMental,definicoes:vDefinicoes}[ui.tab]||vGeral)()}
+  view(){if(!S.config)return vBoasVindas();return ({geral:vGeral,diario:vDiario,ciclo:()=>temMenstruacao()?vCiclo():vGeral(),checklist:vChecklist,plano:vPlano,mental:vMental,definicoes:vDefinicoes}[ui.tab]||vGeral)()}
 };
 function cfg(){const c=S.config||{};return Object.assign({},DEFCFG,c,{metas:Object.assign({},DEFCFG.metas,c.metas||{}),plano:Object.assign({},DEFCFG.plano,c.plano||{})})}
 const COPO=0.25;
@@ -532,7 +591,7 @@ function rangeKeys(){
   const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}
   return ks;
 }
-function dayHas(d){if(!d)return false;const h=d.habitos||{};return (d.refeicoes||[]).length||(d.sintomas||[]).length||(d.fezes||[]).length||d.motivacao!=null||h.passos!=null||h.sonoHoras!=null||(d.mental||{}).humor!=null||d.semSintomas||d.semFezes||!!d.futuro}
+function dayHas(d){if(!d)return false;const h=d.habitos||{};return (d.refeicoes||[]).length||(d.sintomas||[]).length||(d.fezes||[]).length||d.motivacao!=null||h.passos!=null||h.sonoHoras!=null||(d.mental||{}).humor!=null||d.semSintomas||d.semFezes||!!d.futuro||!!(d.menstruacao&&d.menstruacao.dia)||!!(d.ciclo&&Object.keys(d.ciclo).length)}
 function sload(d){return d?(d.sintomas||[]).reduce((s,x)=>s+(+x.intensidade||0),0):0}
 function foraN(d){if(!d)return 0;const m=(d.refeicoes||[]).filter(x=>x.foraPlano).length;const h=d.habitos||{};return Math.max(m,h.foraPlano?(+h.foraPlanoN||1):0)}
 function stats(ks){
@@ -749,13 +808,7 @@ function vDiario(){
    </div>
   </div>
   <div class="stack">
-   ${temMenstruacao()?`<div class="panel"><h3>Registo menstrual</h3>
-    <label class="row"><input type="checkbox" data-bind="menstruacao.dia" ${d.menstruacao.dia?"checked":""}> Estava menstruada neste dia</label>
-    ${d.menstruacao.dia?`<div class="stack" style="margin-top:12px">
-      <div class="field"><span>Abundância do fluxo</span><div class="row">${FLUXO.map(v=>`<button class="chip" data-act="setv" data-path="menstruacao.fluxo" data-val="${v}" aria-pressed="${d.menstruacao.fluxo===v}">${v}</button>`).join("")}</div></div>
-      <div class="field"><span>Cor</span><div class="row">${CORM.map(v=>`<button class="chip" data-act="setv" data-path="menstruacao.cor" data-val="${v}" aria-pressed="${d.menstruacao.cor===v}">${v}</button>`).join("")}</div></div>
-      <div class="field"><span>Dor (0 sem dor · 10 dor máxima)</span>${scale("menstruacao.dor",d.menstruacao.dor,0,10)}</div></div>`:""}
-   </div>`:""}
+   ${temMenstruacao()?`<div class="panel"><div class="ph"><h3>Ciclo menstrual</h3><a class="btn sm" href="#ciclo">Abrir</a></div><p class="small muted">${(()=>{const c=cicloDe(ui.dia);return c?"Dia "+(diffD(c.ini,ui.dia)+1)+" do ciclo. ":""})()}O registo menstrual, a temperatura e o muco estão agora na aba Ciclo.</p></div>`:""}
    <div class="panel"><h3>Ligações neste dia</h3>${links.length?`<ul class="clean small">${links.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:'<p class="note">Quando registas um sintoma até 6 horas depois de uma refeição, a ligação aparece aqui.</p>'}</div>
    ${guiaFezes()}
   </div></div>`;
@@ -920,14 +973,14 @@ function vDefinicoes(){
 }
 
 /* ---------- resumo em PDF ---------- */
-const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["destaques","Destaques positivos e negativos (último mês e desde o início)"],["diario","Todos os registos dos últimos 30 dias"]];
+const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["destaques","Destaques positivos e negativos (último mês e desde o início)"],["diario","Todos os registos dos últimos 30 dias"],["ciclo","Ciclo menstrual (só ciclos completos, última página)"]];
 const PDF_PERS=[["7","Últimos 7 dias"],["14","Últimos 14 dias"],["30","Últimos 30 dias"],["inicio","Desde o início do acompanhamento"],["custom","Datas à escolha"]];
 const PDF={secs:PDF_SECS.map(s=>s[0]),pers:["7","14","30","inicio"],de:"",ate:""};
 function keysPer(p){const c=cfg();let de,ate=today();
   if(p==="custom"){de=PDF.de||c.inicio;ate=PDF.ate||today()}else if(p==="inicio")de=c.inicio;else de=addD(ate,-(+p-1));
   if(de>ate)[de,ate]=[ate,de];const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}return ks}
 function painelPdf(){
-  const secs=PDF_SECS.filter(([k])=>k!=="menstruacao"||temMenstruacao());
+  const secs=PDF_SECS.filter(([k])=>(k!=="menstruacao"&&k!=="ciclo")||temMenstruacao());
   return `<div class="panel"><h3>Resumo em PDF para a nutricionista</h3>
    <p class="small" style="margin-top:6px">Cria um PDF com a visão geral, uma página por período. Escolhe o que entra e depois toca em "Guardar como PDF" (ou "Partilhar") no ecrã que abre.</p>
    <p class="label" style="margin:12px 0 6px">Períodos (uma página cada)</p>
@@ -973,23 +1026,25 @@ function diarioPdf(ks){
     const hab=[h.passos!=null&&nf(h.passos,0)+" passos",h.aguaL!=null&&"água "+aguaTxt(h.aguaL),h.atividadeMin!=null&&h.atividadeMin+" min de atividade"+(h.atividadeTipo?" ("+esc(h.atividadeTipo)+")":""),h.foraPlano&&(h.foraPlanoN||1)+" fora do plano",...Object.entries(h.extra||{}).filter(e=>e[1]).map(e=>esc(e[0]))].filter(Boolean).join(" · ");
     const sono=[h.sonoHoras!=null&&nf(h.sonoHoras)+" h",h.sonoQualidade!=null&&"qualidade "+h.sonoQualidade+"/5",h.despertares!=null&&h.despertares+" despertares"].filter(Boolean).join(" · ");
     const men=temMenstruacao()&&me.dia?[me.fluxo,me.cor,me.dor!=null&&"dor "+me.dor+"/10"].filter(Boolean).map(esc).join(" · ")||"sim":"";
+    const cx=d.ciclo||{};const cic=temMenstruacao()?[cx.temp!=null&&cx.temp!==""&&nf(cx.temp,2)+" °C"+(cx.tempPert?" (perturbada)":""),cx.mucoSens&&"sensação "+cx.mucoSens.toLowerCase(),cx.mucoAsp&&"muco "+cx.mucoAsp.toLowerCase(),cx.lh&&"LH "+cx.lh.toLowerCase(),cx.sexo&&"relação "+cx.sexo.toLowerCase(),...Object.entries(cx.sint||{}).filter(e=>e[1]).map(([q,v])=>((CSINT.find(z=>z[0]===q)||[,q.replace(/^x:/,"")])[1])+" "+INTL[v]),...Object.entries(cx.desejos||{}).filter(e=>e[1]).map(([q,v])=>"desejo de "+((CDES.find(z=>z[0]===q)||[,q])[1]).toLowerCase()),cx.energia!=null&&"energia "+cx.energia+"/5",cx.libido&&"libido "+cx.libido.toLowerCase(),cx.medic&&"medicação: "+cx.medic,cx.nota&&"“"+cx.nota+"”"].filter(Boolean).map(esc).join(" · "):"";
     const ment=[m.humor!=null&&"humor "+m.humor+"/5",m.stress!=null&&"stress "+m.stress+"/10",m.laboral!=null&&"laboral "+m.laboral+"/5",...REL.filter(([q])=>m[q]!=null).map(([q,l])=>l.toLowerCase()+" "+m[q]+"/5"),(m.emocoes||[]).length&&(m.emocoes.map(emoLbl).join(", ")),m.turno,m.modalidade,m.ferias&&"férias"].filter(Boolean).map(esc).join(" · ");
     return `<div class="pdia"><h4>${esc(fdate(k,true))}${d.motivacao!=null?` <span>motivação ${d.motivacao}/10</span>`:""}</h4>
-      ${L("Refeições",ref)}${L("Sintomas",sin)}${L("Fezes",fez)}${L("Hábitos",hab)}${L("Sono",sono)}${L("Menstruação",men)}${L("Saúde mental",ment)}${L("Notas do dia",esc(m.nota||""))}${L("Para o eu do futuro",d.futuro?"“"+esc(d.futuro)+"”":"")}</div>`}).join("");
+      ${L("Refeições",ref)}${L("Sintomas",sin)}${L("Fezes",fez)}${L("Hábitos",hab)}${L("Sono",sono)}${L("Menstruação",men)}${L("Ciclo",cic)}${L("Saúde mental",ment)}${L("Notas do dia",esc(m.nota||""))}${L("Para o eu do futuro",d.futuro?"“"+esc(d.futuro)+"”":"")}</div>`}).join("");
   return `<div class="pdias">${dias}</div>`;
 }
 function gerarPdf(){
-  const pers=PDF_PERS.map(p=>p[0]).filter(p=>PDF.pers.includes(p)),secs=PDF.secs.filter(s=>s!=="menstruacao"||temMenstruacao());
+  const pers=PDF_PERS.map(p=>p[0]).filter(p=>PDF.pers.includes(p)),secs=PDF.secs.filter(s=>(s!=="menstruacao"&&s!=="ciclo")||temMenstruacao());
   if(!pers.length){toast("Escolhe pelo menos um período.");return}
   if(!secs.length){toast("Escolhe pelo menos um tipo de informação.");return}
   const c=cfg(),nome=PDF_PERS.reduce((o,[k,l])=>(o[k]=l,o),{});
   const cab=(t,ks)=>`<div class="pcab"><img src="${document.querySelector(".logo").src}" alt=""><div><h2>${esc(t)}</h2><p>${esc(c.paciente||"")} · ${esc(fdate(ks[0],true))} a ${esc(fdate(ks[ks.length-1],true))} (${ks.length} dias)</p></div><span>Gerado a ${esc(fdate(today()))}</span></div>`;
   let h="",maior=null;
   pers.forEach(p=>{const ks=keysPer(p),B=blocos(ks);if(!maior||ks.length>maior.length)maior=ks;
-    const vis=secs.filter(s=>s!=="diario"&&s!=="destaques"&&B[s]);if(!vis.length)return;
+    const vis=secs.filter(s=>s!=="diario"&&s!=="destaques"&&s!=="ciclo"&&B[s]);if(!vis.length)return;
     h+=`<section class="pg">${cab(nome[p],ks)}${vis.includes("kpis")?B.kpis:""}<div class="pgrid">${vis.filter(s=>s!=="kpis").map(s=>B[s]).join("")}</div></section>`});
   if(secs.includes("destaques"))h+=`<section class="pg">${cab("Destaques",keysPer("inicio"))}${destaquesPdf()}</section>`;
   if(secs.includes("diario")){const k30=keysPer("30");h+=`<section class="pg">${cab("Todos os registos dos últimos 30 dias",k30)}${diarioPdf(k30)}</section>`}
+  if(secs.includes("ciclo"))h+=`<section class="pg">${cab("Ciclo menstrual",cicloKeysPdf())}${cicloPdf()}</section>`;
   let root=document.getElementById("print-root");if(!root){root=document.createElement("div");root.id="print-root";document.body.appendChild(root)}
   root.innerHTML=h;
   const tema=document.documentElement.dataset.theme;document.documentElement.dataset.theme="light";
@@ -1062,6 +1117,204 @@ document.addEventListener("submit",e=>{
         suplementacao:lines("sup").map(l=>{const [n,d,q]=l.split("|").map(s=>(s||"").trim());return {nome:n,dose:d||"",quando:q||""}}),notas:g("notas")}});
     saveCfg(c);closeModal();toast("Plano guardado");return}
 });
+
+/* ---------- ciclo menstrual: registo diário, gráfico do ciclo e análise por fases ---------- */
+const MUCO_SENS=[["Seca",0],["Nada de especial",1],["Húmida",2],["Molhada / escorregadia",4]];
+const MUCO_ASP=[["Sem muco",0],["Pegajoso / espesso",1],["Cremoso",2],["Aquoso",3],["Clara de ovo / elástico",4]];
+const COLO=[["pos","Posição",["Baixo","Médio","Alto"]],["fir","Firmeza",["Firme","Médio","Mole"]],["abe","Abertura",["Fechado","Entreaberto","Aberto"]]];
+const CSINT=[["colicas","Cólicas"],["peito","Peito sensível"],["inchaco","Inchaço"],["cabeca","Dor de cabeça"],["lombar","Dor lombar"],["acne","Pele / acne"],["cansaco","Cansaço / sono"],["tonturas","Tonturas"],["irrit","Irritabilidade"],["ansied","Ansiedade"],["triste","Tristeza / choro fácil"],["nauseas","Náuseas"],["retencao","Retenção de líquidos"],["insonia","Dificuldade em dormir"]];
+const CDES=[["doces","Doces"],["choc","Chocolate"],["salg","Salgados"],["hc","Pão, massa, arroz"],["cafe","Café / cafeína"]];
+const INTL=["","ligeiro","moderado","intenso"];
+const FASES=[["menstrual","Menstruação","#C0504D"],["folicular","Fase folicular","#6AA84F"],["ovulatoria","Perto da ovulação","#C4AD55"],["lutea","Fase lútea","#8A5A6B"]];
+const AVISO_CICLO='Estas estimativas servem para perceber o teu corpo e ligar o ciclo aos sintomas. Não servem como método contracetivo.';
+
+function cicloD(d){return (d&&d.ciclo)||{}}
+function sangra(k){const m=(S.dias[k]||{}).menstruacao;return !!(m&&m.dia&&m.fluxo!=="Pequenas perdas")}
+function perdas(k){const m=(S.dias[k]||{}).menstruacao;return !!(m&&m.dia&&m.fluxo==="Pequenas perdas")}
+/* um ciclo começa no 1.º dia de menstruação (sem contar pequenas perdas) com pelo menos 10 dias sem sangrar antes */
+function ciclos(){
+  const ks=Object.keys(S.dias).filter(sangra).sort();const ini=[];let ult=null;
+  ks.forEach(k=>{if(ult==null||diffD(ult,k)>10)ini.push(k);ult=k});
+  return ini.map((k,i)=>{const prox=ini[i+1]||null;return {n:i+1,ini:k,prox,fechado:!!prox,len:prox?diffD(k,prox):null,fim:prox?addD(prox,-1):(today()>=k?today():k)}});
+}
+function cicloDe(k){const C=ciclos();for(let i=C.length-1;i>=0;i--)if(C[i].ini<=k)return C[i].fechado&&k>C[i].fim?null:C[i];return null}
+function mucoScore(c){if(!c)return null;const a=MUCO_SENS.find(x=>x[0]===c.mucoSens),b=MUCO_ASP.find(x=>x[0]===c.mucoAsp);if(!a&&!b)return null;return Math.max(a?a[1]:0,b?b[1]:0)}
+function diasCiclo(c){const ks=[];for(let k=c.ini;k<=c.fim;k=addD(k,1)){ks.push(k);if(ks.length>90)break}return ks}
+
+/* análise de um ciclo: período, subida de temperatura, pico do muco, ovulação estimada e fases */
+function analisaCiclo(c){
+  const ks=diasCiclo(c),n=ks.length,D=ks.map(k=>S.dias[k]),C=D.map(cicloD);
+  let per=0;for(let i=0,gap=0;i<n;i++){if(sangra(ks[i])){per=i+1;gap=0}else if(++gap>1)break}
+  /* temperatura: 3 dias seguidos acima das 6 anteriores, o 3.º pelo menos 0,2 °C acima */
+  const T=C.map(x=>x.temp!=null&&x.temp!==""&&!x.tempPert?+x.temp:null);let cover=null,subida=null;
+  for(let i=6;i<n-2&&subida==null;i++){if(T[i]==null)continue;const prev=[];for(let j=i-1;j>=0&&prev.length<6;j--)if(T[j]!=null)prev.push(T[j]);if(prev.length<6)continue;
+    const mx=Math.max(...prev);const nx=[];for(let j=i;j<n&&nx.length<3;j++)if(T[j]!=null)nx.push(T[j]);
+    if(nx.length===3&&nx.every(t=>t>mx)&&nx[2]>=mx+0.2-1e-9){subida=i;cover=mx}}
+  /* pico do muco: último dia com o muco mais fértil (3-4), seguido de um dia menos fértil */
+  const M=C.map(mucoScore);let pico=null;const mxM=Math.max(-1,...M.filter(v=>v!=null));
+  if(mxM>=3)for(let i=n-2;i>=0;i--){if(M[i]===mxM&&M[i+1]!=null&&M[i+1]<mxM){pico=i;break}}
+  const lh=C.findIndex(x=>x.lh==="Positivo");
+  let ovul=null,ovFonte="";
+  if(subida!=null){ovul=Math.max(0,subida-1);ovFonte="temperatura"}else if(pico!=null){ovul=pico;ovFonte="muco"}else if(lh>=0){ovul=Math.min(n-1,lh+1);ovFonte="teste de ovulação"}
+  else if(c.fechado&&c.len>=21){ovul=c.len-15;ovFonte="calendário"}
+  const fase=i=>i<per?"menstrual":ovul==null?null:i<ovul-2?"folicular":i<=ovul+1?"ovulatoria":"lutea";
+  return {ks,n,per,T,cover,subida,M,pico,lh:lh>=0?lh:null,ovul,ovFonte,lutea:c.fechado&&ovul!=null?c.len-ovul-1:null,fase};
+}
+/* médias por fase (ciclos completos), juntando os dados do resto da app */
+function porFase(C){
+  const acc={};FASES.forEach(([f])=>acc[f]={dias:0,carga:[],inch:0,inchN:0,bristol:[],semEv:0,evN:0,humor:[],stress:[],sono:[],energia:[],mot:[],dor:[],col:0});
+  C.forEach(c=>{const A=analisaCiclo(c);A.ks.forEach((k,i)=>{const f=A.fase(i);if(!f)return;const d=S.dias[k];if(!dayHas(d)&&!Object.keys(cicloD(d)).length)return;const a=acc[f],x=cicloD(d),h=(d&&d.habitos)||{},m=(d&&d.mental)||{};a.dias++;
+    a.carga.push(sload(d));const inS=(d.sintomas||[]).some(s=>s.tipo==="Inchaço")||(x.sint||{}).inchaco>0;a.inchN++;if(inS)a.inch++;
+    if((d.fezes||[]).length||d.semFezes){a.evN++;if(!(d.fezes||[]).length)a.semEv++;a.bristol.push(...(d.fezes||[]).map(z=>z.bristol))}
+    a.humor.push(m.humor);a.stress.push(m.stress);a.sono.push(h.sonoHoras);a.energia.push(x.energia);a.mot.push(d.motivacao);a.dor.push((d.menstruacao||{}).dor);if((x.sint||{}).colicas>0)a.col++})});
+  return FASES.map(([f,l,cor])=>{const a=acc[f];return {f,l,cor,dias:a.dias,carga:avg(a.carga),inch:a.inchN?a.inch/a.inchN:null,bristol:avg(a.bristol),semEv:a.evN?a.semEv/a.evN:null,humor:avg(a.humor),stress:avg(a.stress),sono:avg(a.sono),energia:avg(a.energia),mot:avg(a.mot),dor:avg(a.dor),col:a.dias?a.col/a.dias:null}});
+}
+function resumoCiclos(C){const A=C.map(analisaCiclo);
+  return {n:C.length,len:avg(C.map(c=>c.len)),per:avg(A.map(a=>a.per)),ovul:avg(A.map(a=>a.ovul==null?null:a.ovul+1)),lutea:avg(A.map(a=>a.lutea)),min:C.length?Math.min(...C.map(c=>c.len)):null,max:C.length?Math.max(...C.map(c=>c.len)):null}}
+/* frases simples: o que muda nas fases face ao resto do ciclo */
+function destaquesFase(P){const out=[],ok=P.filter(p=>p.dias>=2);if(ok.length<2)return out;
+  const cmp=(campo,nome,fmt,lim,maisMau)=>{const v=ok.filter(p=>p[campo]!=null);if(v.length<2)return;const hi=v.reduce((a,b)=>b[campo]>a[campo]?b:a),lo=v.reduce((a,b)=>b[campo]<a[campo]?b:a);
+    if(hi[campo]-lo[campo]>=lim)out.push(`${nome}: ${maisMau?"mais":"mais alto"} na ${hi.l.toLowerCase()} (${fmt(hi[campo])}) e ${maisMau?"menos":"mais baixo"} na ${lo.l.toLowerCase()} (${fmt(lo[campo])}).`)};
+  cmp("carga","Sintomas digestivos (carga média)",v=>nf(v),1.5,true);
+  cmp("inch","Dias com inchaço",v=>Math.round(v*100)+"%",.25,true);
+  cmp("bristol","Fezes (tipo de Bristol médio)",v=>nf(v),1,false);
+  cmp("semEv","Dias sem evacuação",v=>Math.round(v*100)+"%",.25,true);
+  cmp("humor","Humor (1-5)",v=>nf(v),.7,false);
+  cmp("energia","Energia (1-5)",v=>nf(v),.7,false);
+  cmp("sono","Sono",v=>nf(v)+" h",.75,false);
+  return out.map(t=>t.replace("na menstruação","durante a menstruação").replace("na perto da ovulação","perto da ovulação"));
+}
+
+/* ---------- gráfico do ciclo (ecrã e PDF) ---------- */
+function lvCell(v,t){return v>0?`<span class="lv" title="${esc(t)}">${"<i></i>".repeat(Math.min(3,v))}</span>`:""}
+function heatCell(v,max,inv,txt,t){if(v==null||v==="")return "";const a=Math.max(.15,Math.min(1,inv?1-(v-1)/(max-1)+.15:v/max));return `<span class="hc" style="background:color-mix(in srgb, var(--cc) ${Math.round(a*100)}%, transparent)" title="${esc(t)}">${txt==null?"":txt}</span>`}
+function cicloChart(c,o){o=o||{};const A=analisaCiclo(c),ks=A.ks,n=ks.length,cw=o.print?16:30;const W=n*cw,H=o.print?66:150;
+  const tv=A.T.filter(v=>v!=null),raw=ks.map(k=>{const x=cicloD(S.dias[k]);return x.temp!=null&&x.temp!==""?+x.temp:null});const all=raw.filter(v=>v!=null);
+  const lo=all.length?Math.min(36.2,Math.floor((Math.min(...all)-.05)*10)/10):36.2,hi=all.length?Math.max(36.9,Math.ceil((Math.max(...all)+.05)*10)/10):36.9;
+  const y=v=>6+(H-12)*(1-(v-lo)/(hi-lo)),xc=i=>i*cw+cw/2;
+  let g="",lbl="";for(let t=Math.round(lo*10);t<=Math.round(hi*10);t++){const v=t/10;g+=`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="gl"/>`;if(t%(o.print||hi-lo>1?2:1)===0)lbl+=`<text x="${o.print?30:44}" y="${y(v)+3.5}" text-anchor="end">${nf(v,1)}</text>`}
+  for(let i=0;i<=n;i++)g+=`<line x1="${i*cw}" x2="${i*cw}" y1="0" y2="${H}" class="gl"/>`;
+  if(A.cover!=null)g+=`<line x1="0" x2="${W}" y1="${y(A.cover)}" y2="${y(A.cover)}" class="cover"/>`;
+  let path="",dash="",pts="",prev=null;
+  raw.forEach((v,i)=>{if(v==null)return;const pert=A.T[i]==null;if(pert){pts+=`<circle cx="${xc(i)}" cy="${y(v)}" r="${o.print?2.5:5}" class="tpert"><title>${esc(fdate(ks[i])+": "+nf(v,2)+" °C (medição perturbada)")}</title></circle>`;return}
+    if(prev!=null){const seg=`M${xc(prev)},${y(A.T[prev])}L${xc(i)},${y(v)}`;if(i-prev===1)path+=seg;else dash+=seg}prev=i;
+    pts+=`<circle cx="${xc(i)}" cy="${y(v)}" r="${o.print?2.2:5}" class="tpt"><title>${esc(fdate(ks[i])+": "+nf(v,2)+" °C")}</title></circle>`});
+  const svg=`<svg class="ctemp" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}<path d="${dash}" class="tl dash"/><path d="${path}" class="tl"/>${pts}${!all.length?`<text x="${Math.min(W/2,160)}" y="${H/2}" text-anchor="middle" class="vazio">Sem temperaturas registadas</text>`:""}</svg>`;
+  const lsvg=`<svg class="ctemp" width="${o.print?32:46}" height="${H}">${lbl}</svg>`;
+  const D=ks.map(k=>S.dias[k]),X=D.map(cicloD);
+  const R=[];const row=(lab,fn,always,cls)=>{const cells=ks.map((k,i)=>fn(k,D[i]||{},X[i],i)||"");if(always||cells.some(Boolean))R.push(`<tr class="${cls||""}"><th>${lab}</th>${cells.map(v=>`<td>${v}</td>`).join("")}</tr>`)};
+  const pk=i=>A.pico==null?"":i===A.pico?"P":i>A.pico&&i<=A.pico+3?String(i-A.pico):"";
+  row("Pico do muco",(k,d,x,i)=>pk(i)?`<b class="pk">${pk(i)}</b>`:"",false);
+  row("Muco",(k,d,x,i)=>{const s=A.M[i];return s==null?"":`<span class="bar mu" style="height:${s===0?2:22*s/4+4}px" title="${esc(fdate(k)+": "+[x.mucoSens,x.mucoAsp].filter(Boolean).join(", "))}"></span>`},true,"rb");
+  row("Teste LH",(k,d,x)=>x.lh==="Positivo"?'<b class="lhp" title="Positivo">+</b>':x.lh==="Negativo"?'<span class="muted" title="Negativo">-</span>':"");
+  row("Colo do útero",(k,d,x)=>{const z=x.colo||{};const t=COLO.map(([q])=>z[q]).filter(Boolean);return t.length?`<span class="mini" title="${esc(t.join(", "))}">${t.map(v=>v[0]).join("")}</span>`:""});
+  row("Relação",(k,d,x)=>x.sexo==="Protegida"?'<span class="cor" title="Protegida">♡</span>':x.sexo==="Não protegida"?'<span class="cor" title="Não protegida">♥</span>':"");
+  row("Menstruação",(k,d)=>{const m=d.menstruacao||{};if(!m.dia)return "";if(m.fluxo==="Pequenas perdas")return '<span class="gotas" title="Pequenas perdas">•••</span>';const f=Math.max(1,FLUXO.indexOf(m.fluxo));return `<span class="bar me" style="height:${5+f*5}px" title="${esc(m.fluxo||"Menstruação")}"></span>`},true,"rb");
+  row("Dor menstrual",(k,d)=>{const v=(d.menstruacao||{}).dor;return v==null?"":heatCell(v,10,false,v,"Dor "+v+"/10")},false,"pl");
+  CSINT.concat((cfg().cicloExtra||[]).map(s=>["x:"+s,s])).forEach(([q,l])=>row(esc(l),(k,d,x)=>lvCell((x.sint||{})[q],l+" "+INTL[(x.sint||{})[q]]),false,"lvr"));
+  CDES.forEach(([q,l])=>row("Desejo: "+esc(l.toLowerCase()),(k,d,x)=>lvCell((x.desejos||{})[q],"Desejo de "+l.toLowerCase()),false,"lvr des"));
+  row("Energia",(k,d,x)=>heatCell(x.energia,5,false,x.energia,"Energia "+x.energia+"/5"),false,"gr");
+  row("Libido",(k,d,x)=>x.libido?`<span class="mini">${x.libido[0]}</span>`:"");
+  row("Medicação",(k,d,x)=>x.medic?`<span class="mini" title="${esc(x.medic)}">💊</span>`:"");
+  row("Sono (h)",(k,d)=>{const v=(d.habitos||{}).sonoHoras;return v==null?"":`<span class="num">${nf(v)}</span>`},false,"sep");
+  row("Humor",(k,d)=>heatCell((d.mental||{}).humor,5,false,(d.mental||{}).humor,"Humor "+(d.mental||{}).humor+"/5"),false,"gr");
+  row("Stress",(k,d)=>{const v=(d.mental||{}).stress;return v==null?"":heatCell(v,10,false,v,"Stress "+v+"/10")},false,"pl");
+  row("Motivação",(k,d)=>d.motivacao==null?"":heatCell(d.motivacao,10,false,d.motivacao,"Motivação "+d.motivacao+"/10"),false,"gr");
+  row("Sint. digestivos",(k,d)=>{const v=sload(d);return (d.sintomas||[]).length?heatCell(Math.min(v,10),10,false,v,(d.sintomas||[]).map(s=>s.tipo+" "+s.intensidade+"/5").join(", ")):d.semSintomas?'<span class="muted" title="Sem sintomas">0</span>':""},false,"or");
+  row("Inchaço (diário)",(k,d)=>{const s=(d.sintomas||[]).filter(z=>z.tipo==="Inchaço");return s.length?heatCell(Math.max(...s.map(z=>+z.intensidade||0)),5,false,"","Inchaço "+Math.max(...s.map(z=>+z.intensidade||0))+"/5"):""},false,"or");
+  row("Fezes (Bristol)",(k,d)=>(d.fezes||[]).length?`<span class="bri" title="${esc(d.fezes.map(z=>"tipo "+z.bristol).join(", "))}">${d.fezes.map(z=>z.bristol).join(" ")}</span>`:d.semFezes?'<span class="muted" title="Sem evacuação">✕</span>':"");
+  row("Atividade (min)",(k,d)=>{const v=(d.habitos||{}).atividadeMin;return v?`<span class="num">${v}</span>`:""});
+  row("Água",(k,d)=>{const v=(d.habitos||{}).aguaL;return v==null?"":`<span class="num">${nf(aguaVer(v))}</span>`});
+  row("Fora do plano",(k,d)=>foraN(d)?`<span class="num">${foraN(d)}</span>`:"");
+  const fcor=i=>{const f=A.fase(i);return f?FASES.find(z=>z[0]===f)[2]:"transparent"};
+  const head=`<tr class="hd"><th>Data</th>${ks.map(k=>`<td>${parse(k).getDate()}</td>`).join("")}</tr>
+   <tr class="hd"><th></th>${ks.map(k=>`<td class="muted">${"DSTQQSS"[parse(k).getDay()]}</td>`).join("")}</tr>
+   <tr class="hd dc"><th>Dia do ciclo</th>${ks.map((k,i)=>`<td${i===A.ovul?' class="ov" title="Ovulação estimada ('+esc(A.ovFonte)+')"':""}>${i+1}</td>`).join("")}</tr>
+   <tr class="fz"><th>Fase</th>${ks.map((k,i)=>`<td><i style="background:${fcor(i)}"></i></td>`).join("")}</tr>
+   <tr class="tr"><th>${lsvg}</th><td colspan="${n}">${svg}</td></tr>`;
+  return `<div class="cscroll${o.print?" print":""}"${!c.fechado&&!o.print?" data-fim":""}><table class="cgrid" style="--cw:${cw}px">${head}${R.join("")}</table></div>`;
+}
+function legendaCiclo(){return `<div class="clegenda small muted">${FASES.map(f=>`<span><i style="background:${f[2]}"></i>${f[1]}</span>`).join("")}<span><b class="pk">P</b> pico do muco</span><span>linha horizontal: temperatura base</span><span>○ claro: medição perturbada</span><span>♥ não protegida · ♡ protegida</span><span><span class="lv"><i></i><i></i></span> intensidade</span></div>`}
+function tabelaCiclos(C){if(!C.length)return "";return `<div class="tscroll"><table class="ptab ctab"><tr><th>Ciclo</th><th>Início</th><th>Duração</th><th>Menstruação</th><th>Ovulação (≈ dia)</th><th>Fase lútea</th></tr>${C.map(c=>{const A=analisaCiclo(c);return `<tr><td>${c.n}</td><td class="nw">${esc(fdate(c.ini))}</td><td>${c.len} dias</td><td>${A.per} dias</td><td>${A.ovul==null?"-":A.ovul+1}<span class="muted small"> ${esc(A.ovFonte)}</span></td><td>${A.lutea==null?"-":A.lutea+" dias"}</td></tr>`}).join("")}</table></div>`}
+function tabelaFases(P){const L=[["dias","Dias com registos",v=>nf(v,0)],["carga","Carga de sintomas digestivos",v=>nf(v)],["inch","Dias com inchaço",v=>Math.round(v*100)+"%"],["bristol","Fezes (Bristol médio)",v=>nf(v)],["semEv","Dias sem evacuação",v=>Math.round(v*100)+"%"],["dor","Dor menstrual (0-10)",v=>nf(v)],["col","Dias com cólicas",v=>Math.round(v*100)+"%"],["energia","Energia (1-5)",v=>nf(v)],["humor","Humor (1-5)",v=>nf(v)],["stress","Stress (0-10)",v=>nf(v)],["sono","Sono (h)",v=>nf(v)],["mot","Motivação (1-10)",v=>nf(v)]].filter(([q])=>P.some(p=>p[q]!=null&&(q!=="dias"||p.dias)));
+  return `<div class="tscroll"><table class="ptab ctab"><tr><th></th>${P.map(p=>`<th><i class="fdot" style="background:${p.cor}"></i>${esc(p.l)}</th>`).join("")}</tr>${L.map(([q,l,f])=>`<tr><td>${l}</td>${P.map(p=>`<td class="num">${p[q]==null?"-":f(p[q])}</td>`).join("")}</tr>`).join("")}</table></div>`}
+function analiseCiclosHtml(C){if(!C.length)return '<div class="empty">A análise aparece quando fechares o primeiro ciclo, ou seja, quando registares o 1.º dia da menstruação seguinte.</div>';
+  const R=resumoCiclos(C),P=porFase(C),dz=destaquesFase(P);
+  return `<div class="kpis ck">${[["Ciclos completos",R.n,""],["Duração média",nf(R.len,0)+" dias",R.n>1?`entre ${R.min} e ${R.max}`:""],["Menstruação",nf(R.per,0)+" dias","em média"],["Ovulação",R.ovul?"≈ dia "+nf(R.ovul,0):"-","estimativa"],["Fase lútea",R.lutea?nf(R.lutea,0)+" dias":"-","em média"]].map(([l,v,s])=>`<div class="kpi"><span class="label">${l}</span><b class="num">${v}</b><span class="sub">${s}</span></div>`).join("")}</div>
+   ${dz.length?`<h4 class="csub">O que muda ao longo do ciclo</h4><ul class="clean small">${dz.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+   <h4 class="csub">Por fase do ciclo</h4>${tabelaFases(P)}
+   <h4 class="csub">Ciclos</h4>${tabelaCiclos(C)}`}
+
+/* ---------- vista: ciclo ---------- */
+function intChips(campo,lista,obj){return `<div class="row">${lista.map(([q,l])=>{const v=(obj||{})[q]||0;return `<button type="button" class="chip ich" data-act="cint" data-path="ciclo.${campo}.${esc(q)}" aria-pressed="${v>0}">${esc(l)}${v?` <span class="lv on">${"<i></i>".repeat(v)}</span>`:""}</button>`}).join("")}</div>`}
+function vCiclo(){
+  const d=getDay(ui.dia),x=d.ciclo||{},m=d.menstruacao,C=ciclos(),cur=cicloDe(ui.dia);
+  const fech=C.filter(c=>c.fechado);if(ui.cicloN==null||ui.cicloN>C.length)ui.cicloN=C.length;const vis=C[ui.cicloN-1];
+  let info='<p class="hint">Regista o 1.º dia da menstruação para começar a contar o ciclo.</p>';
+  if(cur){const A=analisaCiclo(cur),i=diffD(cur.ini,ui.dia),f=A.fase(i);info=`<p style="font-family:var(--display);font-size:1.5rem;margin:0">Dia ${i+1} <span class="muted small">do ciclo ${cur.n}</span></p><p class="small muted">${f?esc(FASES.find(z=>z[0]===f)[1])+(A.ovFonte==="calendário"?" (estimativa pelo calendário)":""):"A fase aparece quando houver dados de temperatura ou de muco."}</p>`}
+  const seg=(path,opts,val)=>`<div class="row">${opts.map(v=>`<button type="button" class="chip" data-act="setv" data-path="${path}" data-val="${esc(v)}" aria-pressed="${val===v}">${esc(v)}</button>`).join("")}</div>`;
+  return `<div class="section-h"><div><h2>Ciclo menstrual</h2><p class="muted small">Registo diário e visão do ciclo</p></div>${datenav()}</div>${faixaDias()}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start">
+   <div class="stack">
+    <div class="panel">${info}</div>
+    <div class="panel"><h3>Menstruação</h3>
+     <label class="row"><input type="checkbox" data-bind="menstruacao.dia" ${m.dia?"checked":""}> Tive menstruação ou perdas neste dia</label>
+     ${m.dia?`<div class="stack" style="margin-top:12px">
+      <div class="field"><span>Abundância do fluxo</span>${seg("menstruacao.fluxo",FLUXO,m.fluxo)}</div>
+      <div class="field"><span>Cor</span>${seg("menstruacao.cor",CORM,m.cor)}</div>
+      <div class="field"><span>Dor (0 sem dor · 10 dor máxima)</span>${scale("menstruacao.dor",m.dor,0,10)}</div></div>`:""}
+     <p class="note" style="margin-top:8px">“Pequenas perdas” não contam como início de um ciclo novo.</p></div>
+    <div class="panel"><h3>Temperatura basal</h3>
+     <div class="fgrid"><label class="field"><span>Temperatura (°C)</span><input type="number" inputmode="decimal" min="34" max="40" step="0.01" data-bind="ciclo.temp" data-num value="${x.temp??""}" placeholder="36,45"></label>
+      <label class="field"><span>Hora da medição</span><input type="time" data-bind="ciclo.tempHora" value="${esc(x.tempHora||"")}"></label></div>
+     <label class="row small" style="margin-top:10px"><input type="checkbox" data-bind="ciclo.tempPert" ${x.tempPert?"checked":""}> Medição perturbada (dormi pouco, álcool, doença, hora diferente)</label>
+     <p class="note" style="margin-top:6px">Mede ao acordar, antes de te levantares, sempre à mesma hora e com o mesmo termómetro.</p></div>
+    <div class="panel"><h3>Muco cervical e teste de ovulação</h3>
+     <div class="field"><span>Sensação na vulva</span>${seg("ciclo.mucoSens",MUCO_SENS.map(z=>z[0]),x.mucoSens)}</div>
+     <div class="field" style="margin-top:10px"><span>Aspeto do muco</span>${seg("ciclo.mucoAsp",MUCO_ASP.map(z=>z[0]),x.mucoAsp)}</div>
+     <div class="field" style="margin-top:10px"><span>Teste de ovulação (LH)</span>${seg("ciclo.lh",["Negativo","Positivo"],x.lh)}</div>
+     <details style="margin-top:10px"><summary class="small"><b>Colo do útero</b> <span class="muted">(opcional)</span></summary>
+      ${COLO.map(([q,l,o])=>`<div class="field" style="margin-top:8px"><span>${l}</span>${seg("ciclo.colo."+q,o,(x.colo||{})[q])}</div>`).join("")}</details></div>
+    <div class="panel"><h3>Relação sexual</h3>${seg("ciclo.sexo",["Protegida","Não protegida"],x.sexo)}</div>
+   </div>
+   <div class="stack">
+    <div class="panel"><h3>Sintomas do ciclo</h3><p class="note" style="margin:-4px 0 8px">Toca uma vez para ligeiro, duas para moderado, três para intenso e outra vez para tirar.</p>
+     ${intChips("sint",CSINT.concat((cfg().cicloExtra||[]).map(s=>["x:"+s,s])),x.sint)}
+     <form data-form="ciclo-extra" class="row" style="margin-top:10px"><input type="text" name="nome" placeholder="Outro sintoma" style="flex:1;min-width:0"><button class="btn sm">Juntar</button></form></div>
+    <div class="panel"><h3>Desejos de comida</h3>${intChips("desejos",CDES,x.desejos)}</div>
+    <div class="panel"><h3>Energia e libido</h3>
+     <div class="field"><span>Energia (1 muito baixa · 5 muito alta)</span>${scale("ciclo.energia",x.energia,1,5)}</div>
+     <div class="field" style="margin-top:10px"><span>Libido</span>${seg("ciclo.libido",["Baixa","Normal","Alta"],x.libido)}</div></div>
+    <div class="panel"><h3>Medicação e notas</h3>
+     <label class="field"><span>Medicação ou suplementos tomados</span><input type="text" data-bind="ciclo.medic" value="${esc(x.medic||"")}" placeholder="Ex.: analgésico, magnésio"></label>
+     <label class="field" style="margin-top:10px"><span>Notas do ciclo</span><textarea data-bind="ciclo.nota" placeholder="Algo que queiras lembrar sobre este dia">${esc(x.nota||"")}</textarea></label>
+     <p class="note" style="margin-top:8px">O sono, o humor, as fezes, os sintomas e a atividade vêm do resto da app: não precisas de os registar outra vez.</p></div>
+   </div>
+  </div>
+  <div class="panel" style="margin-top:16px"><div class="ph"><h3>O meu ciclo</h3>${vis?`<div class="row"><button class="iconbtn" data-act="ciclo-nav" data-val="-1" ${ui.cicloN<=1?"disabled":""} aria-label="Ciclo anterior">‹</button><b>Ciclo ${vis.n}</b><button class="iconbtn" data-act="ciclo-nav" data-val="1" ${ui.cicloN>=C.length?"disabled":""} aria-label="Ciclo seguinte">›</button></div>`:""}</div>
+   ${vis?`<p class="small muted" style="margin:-4px 0 8px">${esc(fdate(vis.ini))} a ${esc(fdate(vis.fim))}${vis.fechado?` · ${vis.len} dias`:" · em curso"}</p>${cicloChart(vis)}${legendaCiclo()}`:'<div class="empty">O gráfico aparece quando registares o 1.º dia da menstruação.</div>'}
+   <p class="note" style="margin-top:8px">${AVISO_CICLO}</p></div>
+  <div class="panel" style="margin-top:16px"><h3>Os meus ciclos completos</h3>${analiseCiclosHtml(fech)}</div>`;
+}
+
+/* ---------- PDF: última página ---------- */
+function cicloPdf(){const C=ciclos().filter(c=>c.fechado);
+  if(!C.length)return '<div class="panel"><p>Ainda não há nenhum ciclo completo registado. Esta página fica preenchida quando o primeiro ciclo fechar (no 1.º dia da menstruação seguinte).</p></div>';
+  const ult=C[C.length-1];
+  return `<div class="panel">${analiseCiclosHtml(C)}</div><div class="panel solto"><h3>Último ciclo completo: ciclo ${ult.n} (${esc(fdate(ult.ini))} a ${esc(fdate(ult.fim))}, ${ult.len} dias)</h3>${cicloChart(ult,{print:1})}${legendaCiclo()}<div class="muted" style="margin-top:3px;font-size:6.8pt">${AVISO_CICLO}</div></div>`}
+function cicloKeysPdf(){const C=ciclos().filter(c=>c.fechado);return C.length?diasDe(C[0].ini,C[C.length-1].fim):keysPer("inicio")}
+function diasDe(a,b){const ks=[];for(let k=a;k<=b;k=addD(k,1)){ks.push(k);if(ks.length>800)break}return ks}
+
+/* ---------- eventos do ciclo ---------- */
+document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act;
+  if(a==="cint"){dayMut(d=>{const p=el.dataset.path,v=+(getPath(d,p)||0);setPath(d,p,(v+1)%4||null)})}
+  if(a==="ciclo-nav"){ui.cicloN=Math.max(1,(ui.cicloN||1)+ +el.dataset.val);render()}
+});
+document.addEventListener("submit",e=>{const f=e.target;if(f.dataset.form!=="ciclo-extra")return;e.preventDefault();e.stopImmediatePropagation();
+  let n=(new FormData(f).get("nome")||"").toString().trim();if(!n)return;n=n.replace(/\./g,"");n=n.charAt(0).toUpperCase()+n.slice(1);
+  const c=clone(S.config);c.cicloExtra=[...new Set((c.cicloExtra||[]).concat(n))];S.config=c;dayMut(d=>{d.ciclo=d.ciclo||{};d.ciclo.sint=d.ciclo.sint||{};d.ciclo.sint["x:"+n]=1})},true);
+/* no ciclo em curso, o gráfico abre já nos dias mais recentes */
+new MutationObserver(()=>{const c=document.querySelector("#main .cscroll[data-fim]");if(c)c.scrollLeft=c.scrollWidth}).observe(document.getElementById("main"),{childList:true});
 
 boot();
 })();
