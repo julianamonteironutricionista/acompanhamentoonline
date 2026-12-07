@@ -307,6 +307,13 @@ details summary{cursor:pointer}
 .atab td:first-child{min-width:170px}
 @media print{#print-root .assoc li{font-size:7.2pt;padding:0}#print-root .atab{font-size:6.6pt}#print-root .atab td,#print-root .atab th{padding:1.5px 4px}#print-root .atab td:first-child{min-width:0}}
 @media print{#print-root .ana .small{font-size:7pt}#print-root .ana p.small{margin:3px 0 1px!important}}
+/* 6 R's (O meu plano) */
+.r6{display:block;width:100%;max-width:420px;margin:4px auto 6px}
+.r6arc{fill:none;stroke:var(--ink-2);stroke-width:1.3;stroke-dasharray:2 4}.r6seta{fill:var(--ink-2)}
+.r6no{fill:var(--primary)}.r6no.claro{fill:color-mix(in srgb,var(--primary) 65%,var(--surface))}
+.r6t{fill:var(--on-primary);font-family:var(--display);font-weight:700;font-size:13px}
+.r6c{fill:var(--ink-2);font-family:var(--display);font-size:13px;font-weight:600}
+.r6l{margin:0;padding-left:1.4em;display:grid;gap:8px}.r6l li b{display:block;font-family:var(--display)}.r6l li span{color:var(--ink-2)}
 
 </style>
 </head>
@@ -330,7 +337,7 @@ details summary{cursor:pointer}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.07-1738";
+const VERSAO="2026.12.07-1744";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -909,6 +916,7 @@ function vPlano(){
   return `<div class="section-h"><div><h2>O meu plano</h2><p class="muted small">Preenche com o que combinares com a tua nutricionista em consulta.</p></div><button class="btn pri" data-act="edit-plano">Editar plano e metas</button></div>
   <div class="stack">
   <div class="panel"><h3>Objetivos</h3>${(p.objetivos||[]).length?`<ul class="clean">${p.objetivos.map(o=>`<li>${esc(o)}</li>`).join("")}</ul>`:'<p class="note">Ainda sem objetivos. Toca em "Editar plano e metas" para os escrever.</p>'}</div>
+  ${seisRs()}
   ${(p.fases||[]).length?`<div class="phases">${p.fases.map((f,i)=>`<div class="phase ${i===fase?"now":""}"><span class="label">${i===fase?"Fase atual":"Fase "+(i+1)}</span><h3>${esc(f.titulo)}</h3><p class="small">${esc(f.foco)}</p>${(f.acoes||[]).length?`<ul class="clean small">${f.acoes.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}</div>`).join("")}</div>`:""}
   <div class="grid g2">
    <div class="panel"><h3>Metas diárias</h3>
@@ -921,6 +929,21 @@ function vPlano(){
   ${p.notas?`<div class="panel"><h3>Notas da consulta</h3><p class="pre">${esc(p.notas)}</p></div>`:""}
   </div>`;
 }
+/* protocolo de modulação intestinal: os 6 R's */
+const SEIS_R=[["Remover","Retirar o que agride o intestino: alimentos que não toleras, excesso de açúcar, ultraprocessados e álcool, e outros fatores que desequilibram a flora intestinal."],
+ ["Reparar","Dar ao intestino os nutrientes de que precisa para recuperar e proteger a sua parede (a mucosa intestinal)."],
+ ["Restabelecer","Melhorar a digestão: mastigar bem, comer com calma e, se for preciso, apoiar a produção de sucos digestivos e enzimas."],
+ ["Reinocular","Repor bactérias benéficas com fibras que as alimentam, alimentos fermentados e, se indicado, probióticos."],
+ ["Reequilibrar","Cuidar do sono, do stress, do movimento e da relação com a comida, que também influenciam o intestino."],
+ ["Reavaliar","Ver o que mudou nos teus sintomas e registos e ajustar o plano, voltando a uma fase anterior se for preciso."]];
+function seisRs(){const W=320,cx=160,cy=150,r=112;const pos=SEIS_R.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/3;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+  let arc="";pos.forEach((p,i)=>{const a1=-Math.PI/2+i*Math.PI/3+.32,a2=-Math.PI/2+(i+1)*Math.PI/3-.32;arc+=`<path d="M${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} A${r},${r} 0 0 1 ${cx+r*Math.cos(a2)},${cy+r*Math.sin(a2)}" class="r6arc" marker-end="url(#r6m)"/>`});
+  const nos=pos.map(([x,y],i)=>`<g><rect x="${x-50}" y="${y-15}" width="100" height="30" rx="8" class="r6no"/><text x="${x}" y="${y+5}" text-anchor="middle" class="r6t">${SEIS_R[i][0]}</text></g>`).join("");
+  return `<div class="panel"><h3>As fases da modulação intestinal: os 6 R's</h3>
+   <svg viewBox="0 0 ${W} 300" class="r6" role="img" aria-label="Ciclo dos 6 R's: ${SEIS_R.map(x=>x[0]).join(", ")}"><defs><marker id="r6m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="r6seta"/></marker></defs>${arc}
+    <text x="${cx}" y="${cy-4}" text-anchor="middle" class="r6c">Modulação</text><text x="${cx}" y="${cy+14}" text-anchor="middle" class="r6c">intestinal</text>${nos}</svg>
+   <ol class="r6l">${SEIS_R.map(([n,t])=>`<li><b>${n}</b><span class="small">${esc(t)}</span></li>`).join("")}</ol>
+   <p class="hint" style="margin-top:10px">A nutricionista terá em consideração todos estes fatores e momentos no teu acompanhamento nutricional. A sua duração depende de pessoa para pessoa e respeitará a tua individualidade.</p></div>`}
 function planoForm(){const c=cfg(),p=c.plano;
   openModal(`<form class="sheet" data-form="plano"><div class="ph"><h2>Plano e metas</h2><button type="button" class="iconbtn" data-act="fechar" aria-label="Fechar">×</button></div>
   <div class="fgrid"><label class="field"><span>O teu nome</span><input type="text" name="paciente" value="${esc(c.paciente)}"></label><label class="field"><span>Nutricionista</span><input type="text" name="nutricionista" value="${esc(c.nutricionista)}"></label>
