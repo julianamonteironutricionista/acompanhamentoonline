@@ -301,6 +301,12 @@ details summary{cursor:pointer}
   #print-root .csub{font-size:9pt;margin:6px 0 3px}
   #print-root .clegenda{font-size:6.5pt;gap:2px 10px}
 }
+.assoc li{display:flex;gap:6px;align-items:baseline;padding:2px 0}.assoc .fdot{flex:none;margin:0}
+.ruim{color:var(--bad);font-size:.7rem}.bom{color:var(--good);font-size:.7rem}
+.atab tr.gh td{font-family:var(--display);font-weight:700;background:var(--surface-2);padding-top:7px}
+.atab td:first-child{min-width:170px}
+@media print{#print-root .assoc li{font-size:7.2pt;padding:0}#print-root .atab{font-size:6.6pt}#print-root .atab td,#print-root .atab th{padding:1.5px 4px}#print-root .atab td:first-child{min-width:0}}
+@media print{#print-root .ana .small{font-size:7pt}#print-root .ana p.small{margin:3px 0 1px!important}}
 
 </style>
 </head>
@@ -324,7 +330,7 @@ details summary{cursor:pointer}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.07-1718";
+const VERSAO="2026.12.07-1738";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -973,7 +979,7 @@ function vDefinicoes(){
 }
 
 /* ---------- resumo em PDF ---------- */
-const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["destaques","Destaques positivos e negativos (último mês e desde o início)"],["diario","Todos os registos dos últimos 30 dias"],["ciclo","Ciclo menstrual (só ciclos completos, última página)"]];
+const PDF_SECS=[["kpis","Resumo em números"],["sintomas","Sintomas e onde os sentiu"],["motivacao","Motivação"],["carga","Carga de sintomas"],["padroes","Padrões identificados"],["fezes","Fezes"],["menstruacao","Menstruação"],["habitos","Hábitos e sono"],["mental","Saúde mental"],["texto","O que escreve mais vezes"],["destaques","Destaques positivos e negativos (último mês e desde o início)"],["diario","Todos os registos dos últimos 30 dias"],["ciclo","Ciclo menstrual e associações com humor, intestino e outros registos (só ciclos completos, últimas páginas)"]];
 const PDF_PERS=[["7","Últimos 7 dias"],["14","Últimos 14 dias"],["30","Últimos 30 dias"],["inicio","Desde o início do acompanhamento"],["custom","Datas à escolha"]];
 const PDF={secs:PDF_SECS.map(s=>s[0]),pers:["7","14","30","inicio"],de:"",ate:""};
 function keysPer(p){const c=cfg();let de,ate=today();
@@ -1045,6 +1051,7 @@ function gerarPdf(){
   if(secs.includes("destaques"))h+=`<section class="pg">${cab("Destaques",keysPer("inicio"))}${destaquesPdf()}</section>`;
   if(secs.includes("diario")){const k30=keysPer("30");h+=`<section class="pg">${cab("Todos os registos dos últimos 30 dias",k30)}${diarioPdf(k30)}</section>`}
   if(secs.includes("ciclo"))h+=`<section class="pg">${cab("Ciclo menstrual",cicloKeysPdf())}${cicloPdf()}</section>`;
+  if(secs.includes("ciclo")&&cicloAssocPdf())h+=`<section class="pg">${cab("Ciclo menstrual: humor, intestino e outros registos",cicloKeysPdf())}${cicloAssocPdf()}</section>`;
   let root=document.getElementById("print-root");if(!root){root=document.createElement("div");root.id="print-root";document.body.appendChild(root)}
   root.innerHTML=h;
   const tema=document.documentElement.dataset.theme;document.documentElement.dataset.theme="light";
@@ -1239,10 +1246,8 @@ function tabelaCiclos(C){if(!C.length)return "";return `<div class="tscroll"><ta
 function tabelaFases(P){const L=[["dias","Dias com registos",v=>nf(v,0)],["carga","Carga de sintomas digestivos",v=>nf(v)],["inch","Dias com inchaço",v=>Math.round(v*100)+"%"],["bristol","Fezes (Bristol médio)",v=>nf(v)],["semEv","Dias sem evacuação",v=>Math.round(v*100)+"%"],["dor","Dor menstrual (0-10)",v=>nf(v)],["col","Dias com cólicas",v=>Math.round(v*100)+"%"],["energia","Energia (1-5)",v=>nf(v)],["humor","Humor (1-5)",v=>nf(v)],["stress","Stress (0-10)",v=>nf(v)],["sono","Sono (h)",v=>nf(v)],["mot","Motivação (1-10)",v=>nf(v)]].filter(([q])=>P.some(p=>p[q]!=null&&(q!=="dias"||p.dias)));
   return `<div class="tscroll"><table class="ptab ctab"><tr><th></th>${P.map(p=>`<th><i class="fdot" style="background:${p.cor}"></i>${esc(p.l)}</th>`).join("")}</tr>${L.map(([q,l,f])=>`<tr><td>${l}</td>${P.map(p=>`<td class="num">${p[q]==null?"-":f(p[q])}</td>`).join("")}</tr>`).join("")}</table></div>`}
 function analiseCiclosHtml(C){if(!C.length)return '<div class="empty">A análise aparece quando fechares o primeiro ciclo, ou seja, quando registares o 1.º dia da menstruação seguinte.</div>';
-  const R=resumoCiclos(C),P=porFase(C),dz=destaquesFase(P);
+  const R=resumoCiclos(C);
   return `<div class="kpis ck">${[["Ciclos completos",R.n,""],["Duração média",nf(R.len,0)+" dias",R.n>1?`entre ${R.min} e ${R.max}`:""],["Menstruação",nf(R.per,0)+" dias","em média"],["Ovulação",R.ovul?"≈ dia "+nf(R.ovul,0):"-","estimativa"],["Fase lútea",R.lutea?nf(R.lutea,0)+" dias":"-","em média"]].map(([l,v,s])=>`<div class="kpi"><span class="label">${l}</span><b class="num">${v}</b><span class="sub">${s}</span></div>`).join("")}</div>
-   ${dz.length?`<h4 class="csub">O que muda ao longo do ciclo</h4><ul class="clean small">${dz.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
-   <h4 class="csub">Por fase do ciclo</h4>${tabelaFases(P)}
    <h4 class="csub">Ciclos</h4>${tabelaCiclos(C)}`}
 
 /* ---------- vista: ciclo ---------- */
@@ -1294,7 +1299,8 @@ function vCiclo(){
   <div class="panel" style="margin-top:16px"><div class="ph"><h3>O meu ciclo</h3>${vis?`<div class="row"><button class="iconbtn" data-act="ciclo-nav" data-val="-1" ${ui.cicloN<=1?"disabled":""} aria-label="Ciclo anterior">‹</button><b>Ciclo ${vis.n}</b><button class="iconbtn" data-act="ciclo-nav" data-val="1" ${ui.cicloN>=C.length?"disabled":""} aria-label="Ciclo seguinte">›</button></div>`:""}</div>
    ${vis?`<p class="small muted" style="margin:-4px 0 8px">${esc(fdate(vis.ini))} a ${esc(fdate(vis.fim))}${vis.fechado?` · ${vis.len} dias`:" · em curso"}</p>${cicloChart(vis)}${legendaCiclo()}`:'<div class="empty">O gráfico aparece quando registares o 1.º dia da menstruação.</div>'}
    <p class="note" style="margin-top:8px">${AVISO_CICLO}</p></div>
-  <div class="panel" style="margin-top:16px"><h3>Os meus ciclos completos</h3>${analiseCiclosHtml(fech)}</div>`;
+  <div class="panel" style="margin-top:16px"><h3>Os meus ciclos completos</h3>${analiseCiclosHtml(fech)}</div>
+  ${fech.length?`<div class="panel" style="margin-top:16px"><h3>O ciclo, o humor e o intestino</h3><p class="small muted">Compara cada fase do ciclo com o resto do ciclo em todos os teus registos: intestino, sintomas, humor, sono, energia e hábitos.</p>${associacoesHtml(fech)}</div>`:""}`;
 }
 
 /* ---------- PDF: última página ---------- */
@@ -1302,6 +1308,7 @@ function cicloPdf(){const C=ciclos().filter(c=>c.fechado);
   if(!C.length)return '<div class="panel"><p>Ainda não há nenhum ciclo completo registado. Esta página fica preenchida quando o primeiro ciclo fechar (no 1.º dia da menstruação seguinte).</p></div>';
   const ult=C[C.length-1];
   return `<div class="panel">${analiseCiclosHtml(C)}</div><div class="panel solto"><h3>Último ciclo completo: ciclo ${ult.n} (${esc(fdate(ult.ini))} a ${esc(fdate(ult.fim))}, ${ult.len} dias)</h3>${cicloChart(ult,{print:1})}${legendaCiclo()}<div class="muted" style="margin-top:3px;font-size:6.8pt">${AVISO_CICLO}</div></div>`}
+function cicloAssocPdf(){const C=ciclos().filter(c=>c.fechado);return C.length?`<div class="panel solto">${associacoesHtml(C,{max:14})}</div>`:""}
 function cicloKeysPdf(){const C=ciclos().filter(c=>c.fechado);return C.length?diasDe(C[0].ini,C[C.length-1].fim):keysPer("inicio")}
 function diasDe(a,b){const ks=[];for(let k=a;k<=b;k=addD(k,1)){ks.push(k);if(ks.length>800)break}return ks}
 
@@ -1315,6 +1322,73 @@ document.addEventListener("submit",e=>{const f=e.target;if(f.dataset.form!=="cic
   const c=clone(S.config);c.cicloExtra=[...new Set((c.cicloExtra||[]).concat(n))];S.config=c;dayMut(d=>{d.ciclo=d.ciclo||{};d.ciclo.sint=d.ciclo.sint||{};d.ciclo.sint["x:"+n]=1})},true);
 /* no ciclo em curso, o gráfico abre já nos dias mais recentes */
 new MutationObserver(()=>{const c=document.querySelector("#main .cscroll[data-fim]");if(c)c.scrollLeft=c.scrollWidth}).observe(document.getElementById("main"),{childList:true});
+
+/* ---------- associações: fase do ciclo × humor, intestino e todos os outros registos ---------- */
+const FASES_A=FASES.concat([["pre","Pré-menstrual (últimos 5 dias)","#B95F17"]]);
+const pct=v=>Math.round(v*100)+"%";
+/* cada parâmetro: [chave, nome, grupo, valor do dia (null = sem registo), formato, tipo (m média | p % de dias), limiar, melhor quando (+ alto | - baixo | "")] */
+function parametros(){
+  const fz=d=>(d.fezes||[]).length||d.semFezes?(d.fezes||[]):null,mt=d=>d.mental||{},hb=d=>d.habitos||{},cx=d=>cicloD(d);
+  const sim=(arr,f)=>arr==null?null:(arr.some(f)?1:0);
+  const P=[
+   ["evac","Evacuações por dia","Intestino",d=>{const f=fz(d);return f&&f.length},v=>nf(v),"m",.5,""],
+   ["bristol","Tipo de fezes (Bristol médio)","Intestino",d=>{const f=fz(d);return f&&f.length?avg(f.map(z=>z.bristol)):null},v=>nf(v),"m",.8,""],
+   ["duras","Dias com fezes duras (tipo 1-2)","Intestino",d=>sim(fz(d),z=>z.bristol<=2),pct,"p",.2,"-"],
+   ["moles","Dias com fezes moles ou líquidas (tipo 6-7)","Intestino",d=>sim(fz(d),z=>z.bristol>=6),pct,"p",.2,"-"],
+   ["semev","Dias sem evacuação","Intestino",d=>{const f=fz(d);return f==null?null:(f.length?0:1)},pct,"p",.2,"-"],
+   ["esforco","Dias com esforço ou evacuação incompleta","Intestino",d=>sim(fz(d),z=>z.esforco||z.incompleta),pct,"p",.2,"-"],
+   ["sinais","Dias com sangue, gordura ou muco nas fezes","Intestino",d=>sim(fz(d),z=>z.sangue||z.gordura||z.muco),pct,"p",.15,"-"],
+   ["carga","Carga de sintomas digestivos","Sintomas digestivos",d=>(d.sintomas||[]).length||d.semSintomas?sload(d):null,v=>nf(v),"m",1.5,"-"]];
+  const tipos={};Object.values(S.dias).forEach(d=>(d.sintomas||[]).forEach(s=>tipos[s.tipo]=1));
+  Object.keys(tipos).sort((a,b)=>a.localeCompare(b,"pt")).forEach(t=>P.push(["s:"+t,"Dias com "+t.toLowerCase(),"Sintomas digestivos",d=>(d.sintomas||[]).length||d.semSintomas?((d.sintomas||[]).some(s=>s.tipo===t)?1:0):null,pct,"p",.2,"-"]));
+  P.push(["humor","Humor (1-5)","Humor e saúde mental",d=>mt(d).humor,v=>nf(v),"m",.6,"+"],
+   ["stress","Stress (0-10)","Humor e saúde mental",d=>mt(d).stress,v=>nf(v),"m",1.5,"-"],
+   ["laboral","Bem-estar no trabalho (1-5)","Humor e saúde mental",d=>mt(d).laboral,v=>nf(v),"m",.6,"+"],
+   ["mot","Motivação (1-10)","Humor e saúde mental",d=>d.motivacao,v=>nf(v),"m",1.2,"+"]);
+  const emo={};Object.values(S.dias).forEach(d=>(mt(d).emocoes||[]).forEach(e=>emo[e]=1));
+  EMOC.filter(e=>emo[e]).forEach(e=>P.push(["e:"+e,"Dias em que se sentiu "+emoLbl(e).toLowerCase(),"Humor e saúde mental",d=>(mt(d).emocoes||[]).length?((mt(d).emocoes).includes(e)?1:0):null,pct,"p",.2,["Calma","Feliz","Motivada","Grata"].includes(e)?"+":"-"]));
+  REL.forEach(([q,l])=>P.push(["r:"+q,"Relações: "+l.toLowerCase()+" (1-5)","Humor e saúde mental",d=>mt(d)[q],v=>nf(v),"m",.6,"+"]));
+  P.push(["sono","Horas de sono","Sono e energia",d=>hb(d).sonoHoras,v=>nf(v)+" h","m",.6,"+"],
+   ["sonoQ","Qualidade do sono (1-5)","Sono e energia",d=>hb(d).sonoQualidade,v=>nf(v),"m",.6,"+"],
+   ["desp","Despertares","Sono e energia",d=>hb(d).despertares,v=>nf(v),"m",.8,"-"],
+   ["energia","Energia (1-5)","Sono e energia",d=>cx(d).energia,v=>nf(v),"m",.6,"+"],
+   ["passos","Passos","Hábitos",d=>hb(d).passos,v=>nf(v,0),"m",1500,"+"],
+   ["ativ","Atividade física (min)","Hábitos",d=>hb(d).atividadeMin,v=>nf(v,0),"m",10,"+"],
+   ["agua","Água","Hábitos",d=>hb(d).aguaL,v=>aguaTxt(v),"m",.4,"+"],
+   ["fora","Dias com refeições fora do plano","Hábitos",d=>dayHas(d)?(foraN(d)?1:0):null,pct,"p",.2,"-"],
+   ["dor","Dor menstrual (0-10)","Ciclo",d=>(d.menstruacao||{}).dor,v=>nf(v),"m",1.5,"-"]);
+  CSINT.concat((cfg().cicloExtra||[]).map(s=>["x:"+s,s])).forEach(([q,l])=>P.push(["c:"+q,"Dias com "+l.toLowerCase(),"Ciclo",d=>Object.keys(cx(d)).length?(((cx(d).sint||{})[q])>0?1:0):null,pct,"p",.2,"-"]));
+  CDES.forEach(([q,l])=>P.push(["d:"+q,"Desejo de "+l.toLowerCase(),"Ciclo",d=>Object.keys(cx(d)).length?(((cx(d).desejos||{})[q])>0?1:0):null,pct,"p",.2,""]));
+  return P;
+}
+/* junta, para cada parâmetro, os valores de cada fase e do resto do ciclo */
+function associacoes(C){
+  const P=parametros(),fs=FASES_A.map(f=>f[0]);const V={};P.forEach(p=>{V[p[0]]={};fs.forEach(f=>V[p[0]][f]=[])});const dias={};fs.forEach(f=>dias[f]=0);const todos=P.reduce((o,p)=>(o[p[0]]=[],o),{});
+  C.forEach(c=>{const A=analisaCiclo(c);A.ks.forEach((k,i)=>{const d=S.dias[k];if(!d)return;const f=A.fase(i);const pre=c.fechado&&i>=A.n-5;if(!f&&!pre)return;
+    if(f)dias[f]++;if(pre)dias.pre++;
+    P.forEach(p=>{let v=null;try{v=p[3](d)}catch(e){}if(v==null||v===""||isNaN(v))return;v=+v;todos[p[0]].push([f,pre,v]);if(f)V[p[0]][f].push(v);if(pre)V[p[0]].pre.push(v)})})});
+  const linhas=[],achados=[];
+  P.forEach(p=>{const [q,nome,grupo,,fmt,tipo,lim,melhor]=p;const med={};fs.forEach(f=>med[f]=V[q][f].length?avg(V[q][f]):null);if(fs.every(f=>med[f]==null))return;
+    if(tipo==="p"&&fs.every(f=>!med[f]))return;linhas.push({q,nome,grupo,fmt,med,n:Object.fromEntries(fs.map(f=>[f,V[q][f].length]))});
+    fs.forEach((f,j)=>{const dentro=V[q][f],fora=todos[q].filter(([ff,pre])=>f==="pre"?!pre:ff!==f).map(x=>x[2]);if(dentro.length<3||fora.length<3)return;
+      const a=avg(dentro),b=avg(fora),dif=a-b;if(Math.abs(dif)<lim)return;
+      const pior=melhor?((melhor==="+")===(dif<0)):null;
+      achados.push({score:Math.abs(dif)/lim,grupo,fase:FASES_A[j],pior,txt:`${nome}: ${fmt(a)} ${f==="menstrual"?"durante a menstruação":f==="ovulatoria"?"perto da ovulação":f==="pre"?"nos 5 dias antes da menstruação":"na "+FASES_A[j][1].toLowerCase()} contra ${fmt(b)} no resto do ciclo.`})})});
+  achados.sort((x,y)=>y.score-x.score);
+  /* uma só frase por parâmetro: fica a fase com a diferença maior */
+  const vistos=new Set(),un=achados.filter(a=>{const k=a.txt.split(":")[0];if(vistos.has(k))return false;vistos.add(k);return true});
+  return {linhas,achados:un,dias};
+}
+function associacoesHtml(C,o){o=o||{};if(!C.length)return "";const R=associacoes(C);const G=["Intestino","Sintomas digestivos","Humor e saúde mental","Sono e energia","Hábitos","Ciclo"];
+  const max=o.max||12,lst=R.achados.slice(0,max);
+  const li=a=>`<li><i class="fdot" style="background:${a.fase[2]}"></i>${a.pior===true?'<b class="ruim">▲</b> ':a.pior===false?'<b class="bom">▼</b> ':""}${esc(a.txt)}</li>`;
+  const porGrupo=G.map(g=>[g,lst.filter(a=>a.grupo===g)]).filter(x=>x[1].length);
+  const tab=`<div class="tscroll"><table class="ptab ctab atab"><tr><th></th>${FASES_A.map(f=>`<th><i class="fdot" style="background:${f[2]}"></i>${esc(f[1])}</th>`).join("")}</tr>
+    <tr><td class="muted">Dias com registos</td>${FASES_A.map(f=>`<td class="num muted">${R.dias[f[0]]}</td>`).join("")}</tr>
+    ${G.map(g=>{const ls=R.linhas.filter(l=>l.grupo===g);return ls.length?`<tr class="gh"><td colspan="${FASES_A.length+1}">${g}</td></tr>`+ls.map(l=>`<tr><td>${esc(l.nome)}</td>${FASES_A.map(f=>`<td class="num">${l.med[f[0]]==null?"-":l.fmt(l.med[f[0]])}</td>`).join("")}</tr>`).join(""):""}).join("")}</table></div>`;
+  return `<div class="ana">${lst.length?`<h4 class="csub">Associações encontradas</h4><p class="small muted" style="margin:0 0 6px">Ordenadas da diferença maior para a menor. ▲ pior e ▼ melhor do que no resto do ciclo.</p>${porGrupo.map(([g,l])=>`<p class="small" style="margin:8px 0 2px"><b>${g}</b></p><ul class="clean small assoc">${l.map(li).join("")}</ul>`).join("")}`:'<p class="small muted">Ainda não há diferenças claras entre as fases do ciclo. Com mais ciclos registados as associações ficam mais fiáveis.</p>'}
+   ${o.semTabela?"":`<h4 class="csub">Todos os parâmetros por fase</h4>${tab}`}
+   <p class="small muted" style="margin-top:6px">Baseado em ${C.length} ${C.length===1?"ciclo completo":"ciclos completos"}. Uma associação mostra que duas coisas acontecem juntas, não que uma causa a outra.</p></div>`}
 
 boot();
 })();
