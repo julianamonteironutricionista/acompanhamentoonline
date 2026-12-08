@@ -350,7 +350,7 @@ button.tg{cursor:pointer;font:inherit;font-size:.72rem}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.08-1159";
+const VERSAO="2026.12.08-1214";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -420,6 +420,7 @@ function painelInstalacao(){
   return `<div class="panel"><h3>Ter a app no telemóvel</h3>
    ${instalada()?'<p class="small">A app já está instalada neste telemóvel e funciona sem internet.</p>':`<p class="small">Para a app funcionar sem internet e os teus dados ficarem guardados em segurança, instala-a no ecrã principal:</p>
    <ul class="clean small" style="margin-top:8px"><li><b>iPhone (Safari):</b> toca em Partilhar <span aria-hidden="true">⬆︎</span> e depois em "Adicionar ao ecrã principal".</li><li><b>Android (Chrome):</b> toca nos três pontos <span aria-hidden="true">⋮</span> e depois em "Instalar app" ou "Adicionar ao ecrã principal".</li></ul>`}
+   <h3 style="margin:16px 0 6px">Os teus dados</h3><ul class="clean small"><li>Os teus registos ficam guardados <b>só neste telemóvel</b>, dentro da app. Não vão para nenhum servidor e ninguém os vê, a não ser que envies o resumo em PDF ou a cópia de segurança à tua nutricionista.</li><li>A app é gratuita e não tem custos de dados para ti.</li><li><b>Podes perder os registos</b> se perderes ou trocares de telemóvel, se apagares os dados do navegador ou se removeres a app do ecrã principal. No iPhone, usa sempre a app instalada no ecrã principal: se a usares só no Safari, o iPhone pode apagar os dados ao fim de alguns dias sem uso.</li><li><b>Faz uma cópia de segurança</b> (em Definições) uma vez por semana ou antes de cada consulta e guarda-a no Drive, no iCloud ou envia-a à tua nutricionista. Num telemóvel novo, basta restaurá-la para recuperar tudo.</li></ul>
    <h3 style="margin:16px 0 6px">Atualizações</h3>
    <p class="small">Versão ${esc(VERSAO)}. Quando houver uma versão nova aparece um aviso no topo. Também podes procurar agora (precisas de internet). Atualizar não apaga os teus registos.</p>
    <div class="row" style="margin-top:10px">${UPD.waiting?'<button class="btn pri" data-act="atualizar">Atualizar agora</button>':`<button class="btn" data-act="procurar-upd" ${UPD.checking?"disabled":""}>${UPD.checking?"A procurar…":"Procurar atualizações"}</button>`}</div></div>`;
