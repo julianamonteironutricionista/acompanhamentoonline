@@ -331,6 +331,8 @@ details summary{cursor:pointer}
 .aviso-plano{border-color:var(--orange);background:var(--amber-soft)}
 .pa-ref{border-top:1px solid var(--line);padding-top:10px}
 .avisos{list-style:none;padding-left:0}
+.realce{outline:3px solid var(--gold);outline-offset:3px;border-radius:10px;transition:outline-color .6s}
+#sec-movimento,#sec-sono,#sec-agua{scroll-margin-top:70px}
 
 </style>
 </head>
@@ -354,7 +356,7 @@ details summary{cursor:pointer}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.08-1241";
+const VERSAO="2026.12.08-1304";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -603,7 +605,7 @@ function datenav(){const k=ui.dia,t=today();return `<div class="datenav"><button
 function itensDia(d){const t=(d.refeicoes||[]).map(r=>r.tipo),h=d.habitos||{},m=d.mental||{};
   return [["Motivação do dia",d.motivacao!=null,"diario"],["Registo de refeições",t.length>0,"diario"],
     ["Sintomas (ou “sem sintomas”)",(d.sintomas||[]).length>0||!!d.semSintomas,"diario"],["Fezes (ou “sem evacuação”)",(d.fezes||[]).length>0||!!d.semFezes,"diario"],
-    ["Sono",h.sonoHoras!=null,"checklist"],["Passos",h.passos!=null,"checklist"],["Água",h.aguaL!=null,"checklist"],["Check-in emocional",m.humor!=null,"mental"]]}
+    ["Sono",h.sonoHoras!=null,"checklist","sec-sono"],["Movimento",h.passos!=null||h.atividadeMin!=null||!!h.mobilidade,"checklist","sec-movimento"],["Ingestão hídrica",h.aguaL!=null,"checklist","sec-agua"],["Check-in emocional",m.humor!=null,"mental"]]}
 function pctDia(k){const d=S.dias[k];if(!d)return 0;const it=itensDia(getDay(k));return it.filter(i=>i[1]).length/it.length}
 /* faixa com os últimos 7 dias: mostra o que falta e deixa registar em dias passados */
 function faixaDias(){
@@ -636,7 +638,7 @@ function stats(ks){
   const H=D.map(d=>d.habitos||{});
   const hab=[
     {n:"Passos",v:avg(H.map(h=>h.passos)),meta:M.passos,ok:H.filter(h=>h.passos!=null&&h.passos>=M.passos).length,t:H.filter(h=>h.passos!=null).length,d:0},
-    {n:"Água ("+aguaUnid()+")",v:aguaVer(avg(H.map(h=>h.aguaL))),meta:aguaVer(M.aguaL),ok:H.filter(h=>h.aguaL!=null&&h.aguaL>=M.aguaL-1e-9).length,t:H.filter(h=>h.aguaL!=null).length,d:2},
+    {n:"Ingestão hídrica ("+aguaUnid()+")",v:aguaVer(avg(H.map(h=>h.aguaL))),meta:aguaVer(M.aguaL),ok:H.filter(h=>h.aguaL!=null&&h.aguaL>=M.aguaL-1e-9).length,t:H.filter(h=>h.aguaL!=null).length,d:2},
     {n:"Atividade física (min)",v:avg(H.map(h=>h.atividadeMin)),meta:M.atividade,ok:H.filter(h=>h.atividadeMin!=null&&h.atividadeMin>=M.atividade).length,t:H.filter(h=>h.atividadeMin!=null).length,d:0},
     {n:"Sono (horas)",v:avg(H.map(h=>h.sonoHoras)),meta:M.sono,ok:H.filter(h=>h.sonoHoras!=null&&h.sonoHoras>=M.sono).length,t:H.filter(h=>h.sonoHoras!=null).length},
   ];
@@ -909,18 +911,19 @@ function vChecklist(){
   ${paAtivo()&&avisosDia(ui.dia).length?`<div class="panel aviso-plano" style="margin-bottom:14px"><div class="ph"><h3>Avisos do plano alimentar</h3><a class="btn sm" href="#diario">Ver no diário</a></div>${avisosHtml(avisosDia(ui.dia),"")}</div>`:""}
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
    <div class="panel"><h3>Registos em falta</h3><div class="meter" style="margin-bottom:8px"><i style="width:${done/items.length*100}%"></i></div>
-    ${items.map(([n,ok,t])=>`<div class="check"><span class="dot ${ok?"ok":""}"></span><span class="${ok?"muted":""}">${esc(n)}</span>${ok?'<span class="small muted">feito</span>':`<a class="btn sm" href="#${t}">Registar</a>`}</div>`).join("")}</div>
+    ${items.map(([n,ok,t,sec])=>`<div class="check"><span class="dot ${ok?"ok":""}"></span><span class="${ok?"muted":""}">${esc(n)}</span>${ok?'<span class="small muted">feito</span>':sec?`<button type="button" class="btn sm" data-act="ir-sec" data-val="${sec}">Registar</button>`:`<a class="btn sm" href="#${t}">Registar</a>`}</div>`).join("")}</div>
    <div class="stack">
-    <div class="panel"><h3>Movimento</h3><div class="fgrid">
+    <div class="panel" id="sec-movimento"><h3>Movimento</h3><div class="fgrid">
       <label class="field"><span>Passos (meta ${nf(M.passos)})</span><input type="number" inputmode="numeric" min="0" step="100" data-bind="habitos.passos" data-num value="${h.passos??""}"></label>
       <label class="field"><span>Atividade física (min)</span><input type="number" inputmode="numeric" min="0" step="5" data-bind="habitos.atividadeMin" data-num value="${h.atividadeMin??""}"></label>
-      <label class="field"><span>Tipo de atividade</span><input type="text" data-bind="habitos.atividadeTipo" value="${esc(h.atividadeTipo||"")}" placeholder="Caminhada, pilates…"></label></div></div>
-    <div class="panel"><h3>Sono da noite anterior</h3><div class="fgrid">
+      <label class="field"><span>Tipo de atividade</span><input type="text" data-bind="habitos.atividadeTipo" value="${esc(h.atividadeTipo||"")}" placeholder="Caminhada, pilates…"></label></div>
+      <label class="row" style="margin-top:10px"><input type="checkbox" data-bind="habitos.mobilidade" ${h.mobilidade?"checked":""}> Fiz exercícios de mobilidade / alongamentos</label></div>
+    <div class="panel" id="sec-sono"><h3>Sono da noite anterior</h3><div class="fgrid">
       <label class="field"><span>Horas dormidas (meta ${nf(M.sono)})</span><input type="number" inputmode="decimal" min="0" max="16" step="0.5" data-bind="habitos.sonoHoras" data-num value="${h.sonoHoras??""}"></label>
       <div class="field"><span>Despertares</span>${stepper("habitos.despertares",h.despertares)}</div></div>
       <div class="field" style="margin-top:10px"><span>Qualidade (1 muito má · 5 muito boa)</span>${scale("habitos.sonoQualidade",h.sonoQualidade,1,5)}</div></div>
     <div class="panel"><h3>Hábitos</h3>
-      <div class="check" style="grid-template-columns:1fr auto;align-items:start"><span>Água <span class="muted small">(meta ${esc(aguaTxt(M.aguaL))}${aguaUnid()==="copos"?" · copo de 250 ml":""})</span>
+      <div class="check" id="sec-agua" style="grid-template-columns:1fr auto;align-items:start"><span>Ingestão hídrica <span class="muted small">(meta ${esc(aguaTxt(M.aguaL))}${aguaUnid()==="copos"?" · copo de 250 ml":""})</span>
         <span class="row" style="margin-top:6px"><button type="button" class="chip" data-act="agua-unid" data-val="copos" aria-pressed="${aguaUnid()==="copos"}">Copos</button><button type="button" class="chip" data-act="agua-unid" data-val="litros" aria-pressed="${aguaUnid()==="litros"}">Litros</button></span></span>
         <span class="stepper"><button type="button" class="iconbtn" data-act="agua" data-val="-1" aria-label="Menos">-</button><input id="agua-in" type="number" inputmode="decimal" min="0" step="${aguaUnid()==="litros"?"0.25":"1"}" value="${h.aguaL==null?"":aguaVer(h.aguaL)}" aria-label="Água em ${aguaUnid()}" style="width:4.2em;text-align:center"><button type="button" class="iconbtn" data-act="agua" data-val="1" aria-label="Mais">+</button></span></div>
       <div class="check" style="grid-template-columns:1fr auto"><label class="row"><input type="checkbox" data-bind="habitos.foraPlano" ${h.foraPlano?"checked":""}> Refeições fora do plano</label>${h.foraPlano?stepper("habitos.foraPlanoN",h.foraPlanoN||1):""}</div>
@@ -941,7 +944,7 @@ function vPlano(){
   <div class="grid g2">
    <div class="panel"><h3>Metas diárias</h3>
     <div class="hrow"><span>Passos</span><span></span><b class="num">${nf(c.metas.passos)}</b></div>
-    <div class="hrow"><span>Água</span><span></span><b class="num">${esc(aguaTxt(c.metas.aguaL))}</b></div>
+    <div class="hrow"><span>Ingestão hídrica</span><span></span><b class="num">${esc(aguaTxt(c.metas.aguaL))}</b></div>
     <div class="hrow"><span>Sono</span><span></span><b class="num">${nf(c.metas.sono)} h</b></div>
     <div class="hrow"><span>Atividade física</span><span></span><b class="num">${nf(c.metas.atividade)} min</b></div>${AVISO_METAS}</div>
    <div class="panel"><h3>Suplementação</h3>${sup.length?sup.map(s=>`<div class="hrow"><span><b>${esc(s.nome)}</b><br><span class="small muted">${esc(s.quando)}</span></span><span></span><span class="num">${esc(s.dose)}</span></div>`).join(""):'<p class="note">Sem suplementação registada.</p>'}</div>
@@ -1066,7 +1069,7 @@ function diarioPdf(ks){
     const ref=ord(d.refeicoes).map(r=>`${esc(r.hora||"")} ${esc(r.tipo||"")}: ${esc(r.descricao||"")}${r.local?" ("+esc(r.local)+")":""}${r.fome!=null?" · fome "+r.fome:""}${r.saciedade!=null?" · saciedade "+r.saciedade:""}${r.foraPlano?" · <b>fora do plano</b>":""}`).join("<br>");
     const sin=ord(d.sintomas).map(x=>`${esc(x.hora||"")} ${esc(x.tipo)} ${x.intensidade||""}/5${(x.local||[]).length?" · "+esc(x.local.join(", ")):""}${x.localTxt?" · "+esc(x.localTxt):""}${x.nota?" · “"+esc(x.nota)+"”":""}`).join("<br>")||(d.semSintomas?"sem sintomas":"");
     const fez=ord(d.fezes).map(x=>`${esc(x.hora||"")} tipo ${x.bristol}${[x.forma,x.cor,x.cheiro].filter(Boolean).map(v=>" · "+esc(v)).join("")}${SINAIS.filter(([q])=>x[q]).map(z=>" · <b>"+z[1].toLowerCase()+"</b>").join("")}${x.incompleta?" · incompleta":""}${x.esforco?" · com esforço":""}${x.nota?" · “"+esc(x.nota)+"”":""}`).join("<br>")||(d.semFezes?"sem evacuação":"");
-    const hab=[h.passos!=null&&nf(h.passos,0)+" passos",h.aguaL!=null&&"água "+aguaTxt(h.aguaL),h.atividadeMin!=null&&h.atividadeMin+" min de atividade"+(h.atividadeTipo?" ("+esc(h.atividadeTipo)+")":""),h.foraPlano&&(h.foraPlanoN||1)+" fora do plano",...Object.entries(h.extra||{}).filter(e=>e[1]).map(e=>esc(e[0]))].filter(Boolean).join(" · ");
+    const hab=[h.passos!=null&&nf(h.passos,0)+" passos",h.aguaL!=null&&"ingestão hídrica "+aguaTxt(h.aguaL),h.atividadeMin!=null&&h.atividadeMin+" min de atividade"+(h.atividadeTipo?" ("+esc(h.atividadeTipo)+")":""),h.mobilidade&&"mobilidade/alongamentos",h.foraPlano&&(h.foraPlanoN||1)+" fora do plano",...Object.entries(h.extra||{}).filter(e=>e[1]).map(e=>esc(e[0]))].filter(Boolean).join(" · ");
     const sono=[h.sonoHoras!=null&&nf(h.sonoHoras)+" h",h.sonoQualidade!=null&&"qualidade "+h.sonoQualidade+"/5",h.despertares!=null&&h.despertares+" despertares"].filter(Boolean).join(" · ");
     const men=temMenstruacao()&&me.dia?[me.fluxo,me.cor,me.dor!=null&&"dor "+me.dor+"/10"].filter(Boolean).map(esc).join(" · ")||"sim":"";
     const cx=d.ciclo||{};const cic=temMenstruacao()?[cx.temp!=null&&cx.temp!==""&&nf(cx.temp,2)+" °C"+(cx.tempPert?" (perturbada)":""),cx.mucoSens&&"sensação "+cx.mucoSens.toLowerCase(),cx.mucoAsp&&"muco "+cx.mucoAsp.toLowerCase(),cx.lh&&"LH "+cx.lh.toLowerCase(),cx.sexo&&"relação "+cx.sexo.toLowerCase(),...Object.entries(cx.sint||{}).filter(e=>e[1]).map(([q,v])=>((CSINT.find(z=>z[0]===q)||[,q.replace(/^x:/,"")])[1])+" "+INTL[v]),...Object.entries(cx.desejos||{}).filter(e=>e[1]).map(([q,v])=>"desejo de "+((CDES.find(z=>z[0]===q)||[,q])[1]).toLowerCase()),cx.energia!=null&&"energia "+cx.energia+"/5",cx.libido&&"libido "+cx.libido.toLowerCase(),cx.medic&&"medicação: "+cx.medic,cx.nota&&"“"+cx.nota+"”"].filter(Boolean).map(esc).join(" · "):"";
@@ -1120,6 +1123,7 @@ document.addEventListener("click",async e=>{
     case "mmulti":{const f=el.closest("form"),inp=f.querySelector(`input[name="${el.dataset.name}"]`);let l=inp.value.split("|").filter(Boolean);l=l.includes(v)?l.filter(z=>z!==v):l.concat(v);inp.value=l.join("|");el.setAttribute("aria-pressed",l.includes(v));break}
     case "agua":dayMut(d=>{const L=d.habitos.aguaL||0;d.habitos.aguaL=Math.max(0,Math.round((L+ +v*COPO)*100)/100)});break;
     case "agua-unid":{const c=clone(S.config);c.metas=Object.assign({},cfg().metas,c.metas,{aguaUnid:v});saveCfg(c);break}
+    case "ir-sec":{const x=document.getElementById(v);if(x){x.scrollIntoView({behavior:"smooth",block:"start"});x.classList.add("realce");setTimeout(()=>x.classList.remove("realce"),1600)}break}
     case "pdf":gerarPdf();break;
     case "pdf-sec":case "pdf-per":break;
     case "sem-foto":modalState.foto=null;document.getElementById("foto-prev").innerHTML="";break;
