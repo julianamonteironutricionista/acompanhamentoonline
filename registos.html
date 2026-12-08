@@ -383,7 +383,7 @@ details summary{cursor:pointer}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.08-1355";
+const VERSAO="2026.12.08-1458";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -1609,10 +1609,14 @@ async function paLer(){const f=modalState&&modalState.ficheiro;if(!f){toast("Jun
 document.addEventListener("click",e=>{if(e.target.closest("#pa-ler"))paLer()});
 
 /* ---------- lembrete diário: evento repetido no calendário do telemóvel (ficheiro lembrete.ics publicado com a app) ---------- */
-function painelLembrete(){
+function painelLembrete(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const base=location.host+location.pathname.replace(/[^/]*$/,"")+"lembrete.ics",href=ios?"webcal://"+base:"lembrete.ics";
   return `<div class="panel"><h3>Lembrete diário às 21:00</h3>
-   <p class="small" style="margin-top:6px">A app funciona sem internet e não consegue enviar notificações sozinha. Para receberes um aviso todos os dias, junta um lembrete ao calendário do teu telemóvel: toca no botão (com internet) e escolhe "Adicionar" ou "Adicionar tudo". Se preferires outra hora, muda-a depois no próprio calendário.</p>
-   <div class="row" style="margin-top:10px"><a class="btn pri" href="lembrete.ics" target="_blank" rel="noopener">🔔 Adicionar lembrete ao calendário</a></div></div>`}
+   <p class="small" style="margin-top:6px">A app funciona sem internet e não consegue enviar notificações sozinha. Para receberes um aviso todos os dias, junta um lembrete ao calendário do teu telemóvel (precisas de internet neste passo).</p>
+   <div class="row" style="margin-top:10px"><a class="btn pri" href="${esc(href)}" ${ios?"":'target="_blank" rel="noopener"'}>🔔 Adicionar lembrete ao calendário</a></div>
+   ${ios?`<p class="small" style="margin-top:8px">No iPhone, toca em "Subscrever". No ecrã seguinte, <b>desliga "Remover alertas"</b> para receberes o aviso, e toca em "Adicionar".</p>`:`<p class="small" style="margin-top:8px">Abre o ficheiro com o teu calendário e toca em "Adicionar" ou "Guardar".</p>`}
+   <details style="margin-top:8px"><summary class="small"><b>Não funcionou? Cria o lembrete à mão (1 minuto)</b></summary>
+   <ol class="small" style="margin:6px 0 0;padding-left:18px"><li>Abre a app Calendário e toca em "+" (novo evento).</li><li>Título: "Fazer os registos do dia". Hora: 21:00.</li><li>Repetir: "Todos os dias".</li><li>Alerta: "No momento do evento".</li><li>Toca em "Adicionar" ou "Guardar".</li></ol></details></div>`}
 /* ---------- PDF como ficheiro (funciona na app instalada no iPhone, onde imprimir não está disponível) ---------- */
 function pdfCssPrint(){let t="";for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}
   for(const r of rs)if(r.media&&[...r.media].includes("print"))t+=[...r.cssRules].map(x=>x.cssText).join("\n")+"\n"}
