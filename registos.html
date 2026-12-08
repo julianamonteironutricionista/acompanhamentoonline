@@ -333,6 +333,9 @@ details summary{cursor:pointer}
 .avisos{list-style:none;padding-left:0}
 .realce{outline:3px solid var(--gold);outline-offset:3px;border-radius:10px;transition:outline-color .6s}
 #sec-movimento,#sec-sono,#sec-agua{scroll-margin-top:70px}
+@media print{#print-root .p3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;break-inside:avoid;page-break-inside:avoid;margin-bottom:6px}#print-root .p3>div>.panel{height:100%;margin:0}#print-root .p3h{font-weight:700;font-size:8.5pt;color:var(--gold-ink,#7E6240);border-bottom:1px solid var(--line,#ddd);padding-bottom:2px}#print-root .p3h span{font-weight:400;font-size:7pt;color:var(--ink-2)}#print-root .pkrow{break-inside:avoid;margin-bottom:6px}#print-root .pkrow h4{margin:0 0 3px;font-size:9pt}#print-root .psub{font-size:8pt!important}#print-root .p3 .chip{font-size:6.5pt}#print-root .p3 .rank{gap:4px}}
+@media print{#print-root .pabat{font-size:11pt;margin:10px 0 4px;color:var(--ink)}#print-root .pabat:first-of-type{margin-top:0}}
+@media print{#print-root .pdt{font-weight:700;font-size:7.4pt;margin:2px 0 1px!important;color:var(--ink-2)}#print-root .pdiar{width:100%;border-collapse:collapse;font-size:7pt;margin:1px 0 3px}#print-root .pdiar th{text-align:left;white-space:nowrap;font-size:6.4pt;color:var(--ink-2);font-weight:600;border-bottom:1px solid var(--line);padding:1px 3px}#print-root .pdiar td{padding:1.5px 3px;border-bottom:1px solid var(--line);vertical-align:top}#print-root .pdiar td:first-child{white-space:nowrap;width:1%}#print-root .pdiar td:nth-child(2){white-space:nowrap;width:1%;font-weight:600}#print-root .pdiar tr.s td{background:#F6E3DC;color:#7a2f1c}}
 
 </style>
 </head>
@@ -356,7 +359,7 @@ details summary{cursor:pointer}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.08-1326";
+const VERSAO="2026.12.08-1338";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -1034,7 +1037,7 @@ function keysPer(p){const c=cfg();let de,ate=today();
   if(de>ate)[de,ate]=[ate,de];const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}return ks}
 function painelPdf(){
   return `<div class="panel"><h3>Resumo em PDF para a nutricionista</h3>
-   <p class="small" style="margin-top:6px">Cria um PDF com tudo o que registaste: a visão geral dos últimos 7, 14 e 30 dias e desde o início, os destaques, todos os registos dos últimos 30 dias${temMenstruacao()?" e o ciclo menstrual":""}. Depois toca em "Guardar como PDF" (ou "Partilhar") no ecrã que abre e envia-o à tua nutricionista.</p>
+   <p class="small" style="margin-top:6px">Cria um PDF com tudo o que registaste: o resumo de cada aba nos últimos 7 dias, 30 dias e desde o início, os destaques, todos os registos dos últimos 30 dias${temMenstruacao()?" e o ciclo menstrual":""}. Depois toca em "Guardar como PDF" (ou "Partilhar") no ecrã que abre e envia-o à tua nutricionista.</p>
    <div class="row" style="margin-top:14px"><button class="btn acc" data-act="pdf">Criar PDF</button></div></div>`;
 }
 function destaques(ks){
@@ -1067,7 +1070,10 @@ function diarioPdf(ks){
   const L=(r,v)=>v?`<p><b>${r}:</b> ${v}</p>`:"";
   const dias=ks.slice().reverse().map(k=>{const d=S.dias[k];if(!dayHas(d))return `<div class="pdia vazio"><h4>${esc(fdate(k,true))}</h4><p class="muted">Sem registos.</p></div>`;
     const h=d.habitos||{},m=d.mental||{},me=d.menstruacao||{};const ord=a=>(a||[]).slice().sort((x,y)=>(x.hora||"").localeCompare(y.hora||""));
-    const ref=ord(d.refeicoes).map(r=>`${esc(r.hora||"")} ${esc(r.tipo||"")}: ${esc(r.descricao||"")}${r.local?" ("+esc(r.local)+")":""}${r.fome!=null?" · fome "+r.fome:""}${r.saciedade!=null?" · saciedade "+r.saciedade:""}${r.foraPlano?" · <b>fora do plano</b>":""}`).join("<br>");
+    const tl=(d.refeicoes||[]).map(r=>({h:r.hora||"",c:"r",t:esc(r.tipo||"Refeição"),x:`${esc(r.descricao||"")}${r.local?" ("+esc(r.local)+")":""}${[r.fome!=null&&"fome "+r.fome+"/10",r.saciedade!=null&&"saciedade "+r.saciedade+"/10"].filter(Boolean).map(v=>" · "+v).join("")}${r.foraPlano?" · <b>fora do plano</b>":""}${r.nota?" · “"+esc(r.nota)+"”":""}`}))
+      .concat((d.sintomas||[]).map(x=>({h:x.hora||"",c:"s",t:esc(x.tipo),x:`intensidade ${x.intensidade||"-"}/5${(x.local||[]).length?" · "+esc(x.local.join(", ")):""}${x.localTxt?" · "+esc(x.localTxt):""}${x.nota?" · “"+esc(x.nota)+"”":""}`})))
+      .sort((a,b)=>a.h.localeCompare(b.h)||(a.c<b.c?-1:1));
+    const tab=tl.length?`<table class="pdiar"><tr><th>Hora</th><th>Refeição / sintoma</th><th>O que comeu / como foi</th></tr>${tl.map(e=>`<tr class="${e.c}"><td>${esc(e.h)}</td><td>${e.c==="s"?"⚡ ":""}${e.t}</td><td>${e.x}</td></tr>`).join("")}</table>${d.semSintomas&&!(d.sintomas||[]).length?'<p class="muted">Sem sintomas neste dia.</p>':""}`:(d.semSintomas?'<p class="muted">Sem refeições registadas · sem sintomas.</p>':'<p class="muted">Sem refeições nem sintomas registados.</p>');
     const sin=ord(d.sintomas).map(x=>`${esc(x.hora||"")} ${esc(x.tipo)} ${x.intensidade||""}/5${(x.local||[]).length?" · "+esc(x.local.join(", ")):""}${x.localTxt?" · "+esc(x.localTxt):""}${x.nota?" · “"+esc(x.nota)+"”":""}`).join("<br>")||(d.semSintomas?"sem sintomas":"");
     const fez=ord(d.fezes).map(x=>`${esc(x.hora||"")} tipo ${x.bristol}${[x.forma,x.cor,x.cheiro].filter(Boolean).map(v=>" · "+esc(v)).join("")}${SINAIS.filter(([q])=>x[q]).map(z=>" · <b>"+z[1].toLowerCase()+"</b>").join("")}${x.incompleta?" · incompleta":""}${x.esforco?" · com esforço":""}${x.nota?" · “"+esc(x.nota)+"”":""}`).join("<br>")||(d.semFezes?"sem evacuação":"");
     const hab=[h.passos!=null&&nf(h.passos,0)+" passos",h.aguaL!=null&&"ingestão hídrica "+aguaTxt(h.aguaL),h.atividadeMin!=null&&h.atividadeMin+" min de atividade"+(h.atividadeTipo?" ("+esc(h.atividadeTipo)+")":""),h.mobilidade&&"mobilidade/alongamentos",h.foraPlano&&(h.foraPlanoN||1)+" fora do plano",...Object.entries(h.extra||{}).filter(e=>e[1]).map(e=>esc(e[0]))].filter(Boolean).join(" · ");
@@ -1076,20 +1082,28 @@ function diarioPdf(ks){
     const cx=d.ciclo||{};const cic=temMenstruacao()?[cx.temp!=null&&cx.temp!==""&&nf(cx.temp,2)+" °C"+(cx.tempPert?" (perturbada)":""),cx.mucoSens&&"sensação "+cx.mucoSens.toLowerCase(),cx.mucoAsp&&"muco "+cx.mucoAsp.toLowerCase(),cx.lh&&"LH "+cx.lh.toLowerCase(),cx.sexo&&"relação "+cx.sexo.toLowerCase(),...Object.entries(cx.sint||{}).filter(e=>e[1]).map(([q,v])=>((CSINT.find(z=>z[0]===q)||[,q.replace(/^x:/,"")])[1])+" "+INTL[v]),...Object.entries(cx.desejos||{}).filter(e=>e[1]).map(([q,v])=>"desejo de "+((CDES.find(z=>z[0]===q)||[,q])[1]).toLowerCase()),cx.energia!=null&&"energia "+cx.energia+"/5",cx.libido&&"libido "+cx.libido.toLowerCase(),cx.medic&&"medicação: "+cx.medic,cx.nota&&"“"+cx.nota+"”"].filter(Boolean).map(esc).join(" · "):"";
     const ment=[m.humor!=null&&"humor "+m.humor+"/5",m.stress!=null&&"stress "+m.stress+"/10",m.laboral!=null&&"laboral "+m.laboral+"/5",...REL.filter(([q])=>m[q]!=null).map(([q,l])=>l.toLowerCase()+" "+m[q]+"/5"),(m.emocoes||[]).length&&(m.emocoes.map(emoLbl).join(", ")),m.turno,m.modalidade,m.ferias&&"férias"].filter(Boolean).map(esc).join(" · ");
     return `<div class="pdia"><h4>${esc(fdate(k,true))}${d.motivacao!=null?` <span>motivação ${d.motivacao}/10</span>`:""}</h4>
-      ${L("Refeições",ref)}${L("Avisos do plano",avisosDia(k).map(esc).join("<br>"))}${L("Sintomas",sin)}${L("Fezes",fez)}${L("Hábitos",hab)}${L("Sono",sono)}${L("Menstruação",men)}${L("Ciclo",cic)}${L("Saúde mental",ment)}${L("Notas do dia",esc(m.nota||""))}${L("Para o eu do futuro",d.futuro?"“"+esc(d.futuro)+"”":"")}</div>`}).join("");
+      <p class="pdt">Diário alimentar e de sintomas</p>${tab}${L("Avisos do plano",avisosDia(k).map(esc).join("<br>"))}${L("Fezes",fez)}${L("Hábitos",hab)}${L("Sono",sono)}${L("Menstruação",men)}${L("Ciclo",cic)}${L("Saúde mental",ment)}${L("Notas do dia",esc(m.nota||""))}${L("Para o eu do futuro",d.futuro?"“"+esc(d.futuro)+"”":"")}</div>`}).join("");
   return `<div class="pdias">${dias}</div>`;
 }
 function gerarPdf(){
   const pers=["7","14","30","inicio"],secs=PDF_SECS.map(s=>s[0]).filter(s=>(s!=="menstruacao"&&s!=="ciclo")||temMenstruacao());
-  const c=cfg(),nome=PDF_PERS.reduce((o,[k,l])=>(o[k]=l,o),{});
+  const c=cfg();
   const cab=(t,ks)=>`<div class="pcab"><img src="${document.querySelector(".logo").src}" alt=""><div><h2>${esc(t)}</h2><p>${esc(c.paciente||"")} · ${esc(fdate(ks[0],true))} a ${esc(fdate(ks[ks.length-1],true))} (${ks.length} dias)</p></div><span>Gerado a ${esc(fdate(today()))}</span></div>`;
-  let h="",maior=null;
-  pers.forEach(p=>{const ks=keysPer(p),B=blocos(ks);if(!maior||ks.length>maior.length)maior=ks;
-    const vis=secs.filter(s=>s!=="diario"&&s!=="destaques"&&s!=="ciclo"&&s!=="medicoes"&&B[s]);if(!vis.length){h+=`<section class="pg">${cab(nome[p],ks)}<div class="panel"><p>Sem registos neste período.</p></div></section>`;return}
-    h+=`<section class="pg">${cab(nome[p],ks)}${vis.includes("kpis")?B.kpis:""}<div class="pgrid">${vis.filter(s=>s!=="kpis").map(s=>B[s]).join("")}</div></section>`});
+  const PERS=[["7","Últimos 7 dias"],["30","Últimos 30 dias"],["inicio","Desde o início"]];
+  const KS=PERS.map(p=>keysPer(p[0])),BB=KS.map(blocos),kin=KS[2];
+  const ABAS=[["Visão geral","Resumo em números e cumprimento do plano",["kpis","planoAlim"]],["Diário: sintomas","Sintomas, carga, padrões e motivação",["sintomas","carga","padroes","motivacao"]],["Diário: intestino e notas","Fezes e o que escreve mais vezes",["fezes","texto"]],["Checklist do dia","Hábitos e sono",["habitos"]],["Saúde mental","Check-ins de saúde mental",["mental"]]];
+  if(secs.includes("menstruacao"))ABAS.push(["Ciclo","Menstruação",["menstruacao"]]);
+  const abaHtml=([t,sub,ss],tit)=>{
+    const linhas=ss.map(s=>{if(s==="kpis")return PERS.map((p,i)=>`<div class="pkrow"><h4>${esc(p[1])}</h4>${BB[i].kpis}</div>`).join("");
+      if(!BB.some(B=>B[s]))return "";
+      return `<div class="p3">${BB.map(B=>`<div>${B[s]||'<div class="panel"><p class="small muted">Sem registos.</p></div>'}</div>`).join("")}</div>`}).join("");
+    return `${tit?`<h3 class="pabat">${esc(t)}</h3>`:""}${ss[0]==="kpis"?"":`<div class="p3 p3h">${PERS.map((p,i)=>`<div>${esc(p[1])} <span>(${KS[i].length} dias)</span></div>`).join("")}</div>`}${linhas||'<div class="panel"><p>Sem registos.</p></div>'}`};
+  let h="";
+  ABAS.slice(0,3).forEach(a=>{h+=`<section class="pg">${cab(a[0],kin).replace("</h2>",`</h2><p class="psub">${esc(a[1])}</p>`)}${abaHtml(a)}</section>`});
+  const resto=ABAS.slice(3);h+=`<section class="pg">${cab(resto.map(a=>a[0]).join(", "),kin)}${resto.map(a=>abaHtml(a,1)).join("")}</section>`;
   if(secs.includes("destaques"))h+=`<section class="pg">${cab("Destaques",keysPer("inicio"))}${destaquesPdf()}</section>`;
   if(secs.includes("diario")){const k30=keysPer("30");h+=`<section class="pg">${cab("Todos os registos dos últimos 30 dias",k30)}${diarioPdf(k30)}</section>`}
-  h+=`<section class="pg">${cab("Medições",keysPer("inicio"))}${medicoesPdf()}</section>`;
+  h+=`<section class="pg">${cab("Medições",keysPer("inicio"))}${medVarPdf(PERS.map((p,i)=>[p[1],KS[i][0]]))}${medicoesPdf()}</section>`;
   if(secs.includes("ciclo"))h+=`<section class="pg">${cab("Ciclo menstrual",cicloKeysPdf())}${cicloPdf()}</section>`;
   if(secs.includes("ciclo")&&cicloAssocPdf())h+=`<section class="pg">${cab("Ciclo menstrual: humor, intestino e outros registos",cicloKeysPdf())}${cicloAssocPdf()}</section>`;
   let root=document.getElementById("print-root");if(!root){root=document.createElement("div");root.id="print-root";document.body.appendChild(root)}
@@ -1656,6 +1670,9 @@ function medChart(s,u){const W=640,H=150,P={l:40,r:12,t:12,b:24},iw=W-P.l-P.r,ih
   const d=s.map((p,i)=>(i?"L":"M")+x(p[0])+","+y(p[1])).join("");
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução do peso">${g}<path d="${d}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round"/>${s.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="var(--primary)" stroke="var(--surface)" stroke-width="2"><title>${esc(fdate(p[0])+": "+nf(p[1])+" "+u)}</title></circle>`).join("")}</svg>`}
 /* PDF: página de medições */
+function medVarPdf(pers){const lista=MED_TODAS.filter(m=>medSerie(m.k).length);if(!lista.length)return "";
+  const cel=(m,de)=>{const s=medSerie(m.k).filter(x=>x[0]>=de);if(s.length<2)return s.length?`${nf(s[0][1])} ${m.u} (1 medição)`:"-";const d=s[s.length-1][1]-s[0][1];return `${d>0?"+":""}${nf(d)} ${m.u}`};
+  return `<div class="panel"><h3>Variação por período</h3><table class="ptab"><tr><th>Medição</th>${pers.map(p=>`<th>${esc(p[0])}</th>`).join("")}</tr>${lista.map(m=>`<tr><td>${esc(m.n)}</td>${pers.map(p=>`<td class="num">${cel(m,p[1])}</td>`).join("")}</tr>`).join("")}</table><p class="note" style="margin-top:4px">Diferença entre a primeira e a última medição de cada período .</p></div>`}
 function medicoesPdf(){const M=medS(),lista=MED_TODAS.filter(m=>medSerie(m.k).length);
   if(!lista.length&&!Object.values(M).some(x=>fotosDe(x).length))return '<div class="panel"><p>Sem medições registadas.</p></div>';
   const resumo=lista.map(m=>{const s=medSerie(m.k),p=s[0],u=s[s.length-1];return `<tr><td>${esc(m.n)}</td><td class="num">${nf(p[1])} ${m.u} <span class="muted">(${esc(fdate(p[0]))})</span></td><td class="num">${nf(u[1])} ${m.u} <span class="muted">(${esc(fdate(u[0]))})</span></td><td class="num">${s.length>1?(u[1]-p[1]>0?"+":"")+nf(u[1]-p[1])+" "+m.u:"-"}</td><td class="num">${s.length}</td></tr>`}).join("");
