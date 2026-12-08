@@ -337,7 +337,7 @@ details summary{cursor:pointer}
 (function(){
 "use strict";
 /* ---------- utilidades comuns (Registos e Planeamento) ---------- */
-const VERSAO="2026.12.07-1744";
+const VERSAO="2026.12.08-1141";
 const DSEM=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const SLOTS=["Pequeno-almoço","Meio da manhã","Almoço","Lanche","Jantar","Ceia"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -508,13 +508,13 @@ const RELLBL=["","Muito mal","Mal","Neutro","Bem","Muito bem"];
 const TURNO=["Manhã","Tarde","Noite","Folga","Sem turnos"];
 const MODAL=["Escritório","Teletrabalho","Híbrido","Não trabalhei"];
 const DEFCFG={paciente:"",nutricionista:"Juliana Monteiro",inicio:today(),duracaoDias:90,sexo:"F",semMenstruacao:false,metas:{passos:8000,aguaL:2,aguaUnid:"copos",sono:7.5,atividade:30},habitosExtra:[],plano:{objetivos:[],fases:[],suplementacao:[],notas:""}};
-const TABS=[["geral","Visão geral"],["diario","Diário"],["checklist","Checklist do dia"],["mental","Saúde mental"],["plano","O meu plano"],["definicoes","Definições"]];
+const TABS=[["checklist","Checklist do dia"],["geral","Visão geral"],["diario","Diário"],["mental","Saúde mental"],["plano","O meu plano"],["definicoes","Definições"]];
 
 const S={config:null,dias:{}};
-const ui={tab:"geral",dia:today(),periodo:"7",de:"",ate:""};
+const ui={tab:"checklist",dia:today(),periodo:"7",de:"",ate:""};
 const APP={id:"registos",
   blank:()=>({config:null,dias:{}}),
-  tabs:()=>S.config?(temMenstruacao()?TABS.slice(0,2).concat([["ciclo","Ciclo"]],TABS.slice(2)):TABS):[],
+  tabs:()=>S.config?(temMenstruacao()?TABS.slice(0,3).concat([["ciclo","Ciclo"]],TABS.slice(3)):TABS):[],
   afterLoad(){if(S.config&&S.config.duracaoDias===120)S.config.duracaoDias=90;
     /* água: antes guardada em copos de 250 ml, agora em litros (mostra em copos ou litros) */
     const m=S.config&&S.config.metas;if(m&&m.agua!=null&&m.aguaL==null){m.aguaL=m.agua*COPO;delete m.agua}
@@ -583,7 +583,7 @@ function scale(path,val,from,to,labels){let h='<div class="scale" role="group">'
 function stepper(path,val,step){return `<span class="stepper"><button type="button" class="iconbtn" data-act="step" data-path="${path}" data-val="${-(step||1)}" aria-label="Menos">-</button><output class="num">${val==null?0:nf(val)}</output><button type="button" class="iconbtn" data-act="step" data-path="${path}" data-val="${step||1}" aria-label="Mais">+</button></span>`}
 function datenav(){const k=ui.dia,t=today();return `<div class="datenav"><button class="iconbtn" data-act="dia" data-val="-1" aria-label="Dia anterior">‹</button><strong>${esc(fdate(k,true))}</strong><button class="iconbtn" data-act="dia" data-val="1" aria-label="Dia seguinte" ${k>=t?"disabled":""}>›</button><input type="date" id="dia-pick" value="${k}" max="${t}" style="width:auto">${k!==t?'<button class="btn sm" data-act="hoje">Hoje</button>':""}</div>`}
 function itensDia(d){const t=(d.refeicoes||[]).map(r=>r.tipo),h=d.habitos||{},m=d.mental||{};
-  return [["Motivação do dia",d.motivacao!=null,"diario"],["Pequeno-almoço",t.includes("Pequeno-almoço"),"diario"],["Almoço",t.includes("Almoço"),"diario"],["Jantar",t.includes("Jantar"),"diario"],
+  return [["Motivação do dia",d.motivacao!=null,"diario"],["Registo de refeições",t.length>0,"diario"],
     ["Sintomas (ou “sem sintomas”)",(d.sintomas||[]).length>0||!!d.semSintomas,"diario"],["Fezes (ou “sem evacuação”)",(d.fezes||[]).length>0||!!d.semFezes,"diario"],
     ["Sono",h.sonoHoras!=null,"checklist"],["Passos",h.passos!=null,"checklist"],["Água",h.aguaL!=null,"checklist"],["Check-in emocional",m.humor!=null,"mental"]]}
 function pctDia(k){const d=S.dias[k];if(!d)return 0;const it=itensDia(getDay(k));return it.filter(i=>i[1]).length/it.length}
@@ -1009,14 +1009,8 @@ function keysPer(p){const c=cfg();let de,ate=today();
   if(p==="custom"){de=PDF.de||c.inicio;ate=PDF.ate||today()}else if(p==="inicio")de=c.inicio;else de=addD(ate,-(+p-1));
   if(de>ate)[de,ate]=[ate,de];const ks=[];for(let k=de;k<=ate;k=addD(k,1)){ks.push(k);if(ks.length>400)break}return ks}
 function painelPdf(){
-  const secs=PDF_SECS.filter(([k])=>(k!=="menstruacao"&&k!=="ciclo")||temMenstruacao());
   return `<div class="panel"><h3>Resumo em PDF para a nutricionista</h3>
-   <p class="small" style="margin-top:6px">Cria um PDF com a visão geral, uma página por período. Escolhe o que entra e depois toca em "Guardar como PDF" (ou "Partilhar") no ecrã que abre.</p>
-   <p class="label" style="margin:12px 0 6px">Períodos (uma página cada)</p>
-   <div class="stack" style="gap:6px">${PDF_PERS.map(([k,l])=>`<label class="row small"><input type="checkbox" name="pdfper" value="${k}" ${PDF.pers.includes(k)?"checked":""}> ${l}</label>`).join("")}</div>
-   ${PDF.pers.includes("custom")?`<div class="row" style="margin-top:8px"><label class="field"><span>De</span><input type="date" id="pdf-de" value="${PDF.de||cfg().inicio}" max="${today()}"></label><label class="field"><span>Até</span><input type="date" id="pdf-ate" value="${PDF.ate||today()}" max="${today()}"></label></div>`:""}
-   <p class="label" style="margin:14px 0 6px">Informação a incluir</p>
-   <div class="stack" style="gap:6px">${secs.map(([k,l])=>`<label class="row small"><input type="checkbox" name="pdfsec" value="${k}" ${PDF.secs.includes(k)?"checked":""}> ${l}</label>`).join("")}</div>
+   <p class="small" style="margin-top:6px">Cria um PDF com tudo o que registaste: a visão geral dos últimos 7, 14 e 30 dias e desde o início, os destaques, todos os registos dos últimos 30 dias${temMenstruacao()?" e o ciclo menstrual":""}. Depois toca em "Guardar como PDF" (ou "Partilhar") no ecrã que abre e envia-o à tua nutricionista.</p>
    <div class="row" style="margin-top:14px"><button class="btn acc" data-act="pdf">Criar PDF</button></div></div>`;
 }
 function destaques(ks){
@@ -1062,14 +1056,12 @@ function diarioPdf(ks){
   return `<div class="pdias">${dias}</div>`;
 }
 function gerarPdf(){
-  const pers=PDF_PERS.map(p=>p[0]).filter(p=>PDF.pers.includes(p)),secs=PDF.secs.filter(s=>(s!=="menstruacao"&&s!=="ciclo")||temMenstruacao());
-  if(!pers.length){toast("Escolhe pelo menos um período.");return}
-  if(!secs.length){toast("Escolhe pelo menos um tipo de informação.");return}
+  const pers=["7","14","30","inicio"],secs=PDF_SECS.map(s=>s[0]).filter(s=>(s!=="menstruacao"&&s!=="ciclo")||temMenstruacao());
   const c=cfg(),nome=PDF_PERS.reduce((o,[k,l])=>(o[k]=l,o),{});
   const cab=(t,ks)=>`<div class="pcab"><img src="${document.querySelector(".logo").src}" alt=""><div><h2>${esc(t)}</h2><p>${esc(c.paciente||"")} · ${esc(fdate(ks[0],true))} a ${esc(fdate(ks[ks.length-1],true))} (${ks.length} dias)</p></div><span>Gerado a ${esc(fdate(today()))}</span></div>`;
   let h="",maior=null;
   pers.forEach(p=>{const ks=keysPer(p),B=blocos(ks);if(!maior||ks.length>maior.length)maior=ks;
-    const vis=secs.filter(s=>s!=="diario"&&s!=="destaques"&&s!=="ciclo"&&B[s]);if(!vis.length)return;
+    const vis=secs.filter(s=>s!=="diario"&&s!=="destaques"&&s!=="ciclo"&&B[s]);if(!vis.length){h+=`<section class="pg">${cab(nome[p],ks)}<div class="panel"><p>Sem registos neste período.</p></div></section>`;return}
     h+=`<section class="pg">${cab(nome[p],ks)}${vis.includes("kpis")?B.kpis:""}<div class="pgrid">${vis.filter(s=>s!=="kpis").map(s=>B[s]).join("")}</div></section>`});
   if(secs.includes("destaques"))h+=`<section class="pg">${cab("Destaques",keysPer("inicio"))}${destaquesPdf()}</section>`;
   if(secs.includes("diario")){const k30=keysPer("30");h+=`<section class="pg">${cab("Todos os registos dos últimos 30 dias",k30)}${diarioPdf(k30)}</section>`}
